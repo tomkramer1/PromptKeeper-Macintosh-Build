@@ -1,4 +1,6 @@
 from pydantic import BaseModel
+from datetime import datetime
+from typing import Optional
 
 class UserCreate(BaseModel):
     username: str
@@ -11,6 +13,8 @@ class UserLogin(BaseModel):
 class User(BaseModel):
     id: int
     username: str
+    created_at: datetime
 
-    class Config:
-        orm_mode = True
+    model_config = {
+        "from_attributes": True
+    }

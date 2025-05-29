@@ -18,5 +18,8 @@ class Prompt(PromptBase):
     parent_id: Optional[int]
     created_at: datetime
 
-    class Config:
-        orm_mode = True
+    model_config = {
+        "from_attributes": True
+    }
+
+
