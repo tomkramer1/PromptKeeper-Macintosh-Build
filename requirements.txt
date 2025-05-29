@@ -4,3 +4,7 @@ sqlalchemy
 pydantic
 aiofiles
 python-multipart
+alembic
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt<4.0.0

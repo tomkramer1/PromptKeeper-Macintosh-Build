@@ -6,6 +6,7 @@ from datetime import datetime
 
 class PromptBase(BaseModel):
     user: str
+    title: str
     content: str
 
 class PromptCreate(PromptBase):

@@ -1,13 +1,28 @@
 # backend/utils/export_csv.py
 
 import csv
-from fastapi.responses import FileResponse
-from ..models import Prompt
+import os
+from datetime import datetime
+from sqlalchemy.orm import Session
+from backend.models import Prompt
 
-def write_prompts_to_csv(prompts, file_path='data/promptkeeper_export.csv'):
-    with open(file_path, mode='w', newline='', encoding='utf-8') as csvfile:
-        writer = csv.writer(csvfile)
-        writer.writerow(['id', 'user', 'content', 'version', 'parent_id', 'created_at'])
+
+
+def write_prompts_to_csv(db: Session, user_id: int = None):
+
+
+    filename = f"prompt_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    path = os.path.join("backend", "data", filename)
+
+    query = db.query(Prompt)
+    if user_id:
+        query = query.filter(Prompt.user_id == user_id)
+    prompts = query.all()
+
+    with open(path, mode='w', newline='') as file:
+        writer = csv.writer(file)
+        writer.writerow(["ID", "User", "Title", "Content", "Version", "Created At"])
         for p in prompts:
-            writer.writerow([p.id, p.user, p.content, p.version, p.parent_id, p.created_at])
-    return file_path
+            writer.writerow([p.id, p.user, p.title, p.content, p.version, p.created_at])
+
+    return path
