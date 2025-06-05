@@ -6,6 +6,9 @@ from .. import crud, schemas
 from ..database import SessionLocal, Base, engine
 from typing import List
 from datetime import datetime
+from backend.utils.export_csv import write_prompts_to_csv
+
+
 
 import os
 from backend.auth.auth_utils import get_current_user
@@ -56,18 +59,17 @@ from backend.auth.auth_utils import get_current_user
 from backend.auth.models import User
 
 @router.get("/export/")
-def export_prompts(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    print("✅ EXPORT ROUTE HIT")
-    print("✅ /export/ hit with user:", current_user.username)
+def export_csv(db: Session = Depends(get_db)):
+    prompts = crud.get_all_prompts(db)  # Export all prompts, public access
 
-    from backend.utils.export_csv import write_prompts_to_csv
-    file_path = write_prompts_to_csv(db, user_id=current_user.id)
+    if not prompts:
+        raise HTTPException(status_code=404, detail="No prompts to export.")
 
+    file_path = write_prompts_to_csv(prompts)
     return FileResponse(
-        path=file_path,
-        filename=os.path.basename(file_path),
-        media_type="text/csv"
+        file_path,
+        media_type='text/csv',
+        filename='prompts_export.csv'
     )
+
+
