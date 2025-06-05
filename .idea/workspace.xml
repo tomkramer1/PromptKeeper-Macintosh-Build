@@ -5,15 +5,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="c353b442-5f0a-4003-8e7e-c8447f409ac4" name="Changes" comment="Merge remote-tracking branch 'origin/main'&#10;&#10;# Conflicts:&#10;#&#9;.idea/workspace.xml&#10;#&#9;backend/auth/routes.py&#10;#&#9;backend/main.py&#10;#&#9;backend/routers/prompts.py&#10;#&#9;frontend/package.json&#10;#&#9;frontend/src/components/PromptForm.jsx&#10;#&#9;frontend/src/components/PromptList.jsx">
-      <change afterPath="$PROJECT_DIR$/frontend/src/Context/ThemeContext.jsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/src/components/DarkModeToggle.jsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/src/components/ThemeToggle.jsx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/frontend/tailwind.config.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/App.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/App.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/components/ExportButton.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/ExportButton.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/components/pages/Dashboard.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/pages/Dashboard.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/Context/ThemeContext.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/Context/ThemeContext.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/main.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/main.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/tailwind.config.js" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/tailwind.config.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -142,7 +138,15 @@
       <option name="project" value="LOCAL" />
       <updated>1749151874553</updated>
     </task>
-    <option name="localTasksCounter" value="8" />
+    <task id="LOCAL-00008" summary="Merge remote-tracking branch 'origin/main'&#10;&#10;# Conflicts:&#10;#&#9;.idea/workspace.xml&#10;#&#9;backend/auth/routes.py&#10;#&#9;backend/main.py&#10;#&#9;backend/routers/prompts.py&#10;#&#9;frontend/package.json&#10;#&#9;frontend/src/components/PromptForm.jsx&#10;#&#9;frontend/src/components/PromptList.jsx">
+      <option name="closed" value="true" />
+      <created>1749159955384</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1749159955384</updated>
+    </task>
+    <option name="localTasksCounter" value="9" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">

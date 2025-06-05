@@ -8,17 +8,22 @@ export const ThemeProvider = ({ children }) => {
   });
 
   useEffect(() => {
-    const root = window.document.documentElement;
+    const root = document.documentElement;
+
     if (darkMode) {
+      console.log('[🌑 Theme] Enabling dark mode');
       root.classList.add('dark');
       localStorage.setItem('theme', 'dark');
     } else {
+      console.log('[☀️ Theme] Disabling dark mode');
       root.classList.remove('dark');
       localStorage.setItem('theme', 'light');
     }
   }, [darkMode]);
 
-  const toggleTheme = () => setDarkMode(prev => !prev);
+  const toggleTheme = () => {
+    setDarkMode((prev) => !prev);
+  };
 
   return (
     <ThemeContext.Provider value={{ darkMode, toggleTheme }}>
