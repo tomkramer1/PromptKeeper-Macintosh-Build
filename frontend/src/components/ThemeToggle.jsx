@@ -1,26 +1,14 @@
-// src/components/ThemeToggle.jsx
-import { useTheme } from '../context/ThemeContext';
-import { useEffect } from 'react';
+import { useTheme } from '../Context/ThemeContext';
 
 export default function ThemeToggle() {
-  const { darkMode, toggleTheme } = useTheme();
-
-  // 🧠 Sync the class on <html> when darkMode changes
-  useEffect(() => {
-    const root = document.documentElement;
-    if (darkMode) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [darkMode]);
+  const { dark, toggle } = useTheme();
 
   return (
     <button
-      onClick={toggleTheme}
-      className="border px-3 py-1 rounded text-sm bg-gray-200 dark:bg-gray-700 dark:text-white transition-colors duration-300"
-    >
-      {darkMode ? '🌞 Light Mode' : '🌚 Dark Mode'}
+      onClick={toggle}
+      className="border px-3 py-1 rounded text-sm transition-colors
+                 bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-white">
+      {dark ? '☀️ Light Mode' : '🌙 Dark Mode'}
     </button>
   );
 }

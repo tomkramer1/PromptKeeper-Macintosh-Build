@@ -1,13 +1,11 @@
-import { useState, useEffect } from 'react';
-import LoginForm from './components/LoginForm';
-import PromptForm from './components/PromptForm';
-import PromptList from './components/PromptList';
-import ThemeToggle from './components/ThemeToggle'; // ✅ using the correct file
-import { useTheme } from './context/ThemeContext'; // ✅ make sure the path is correct
+import { useState } from 'react';
+import LoginForm   from './components/LoginForm';
+import PromptForm  from './components/PromptForm';
+import PromptList  from './components/PromptList';
+import ThemeToggle from './components/ThemeToggle';
 
-function App() {
+export default function App() {
   const [token, setToken] = useState(localStorage.getItem('token') || '');
-  const { darkMode } = useTheme(); // 💡 pull from context
 
   const handleLogin = (newToken) => {
     localStorage.setItem('token', newToken);
@@ -15,16 +13,12 @@ function App() {
   };
 
   return (
-    <div
-      className={`min-h-screen p-8 transition-colors duration-300 ease-in-out ${
-        darkMode ? 'bg-gray-900 text-white' : 'bg-white text-black'
-      }`}
-    >
-      <div className="p-6 max-w-4xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold">🧠 PromptKeeper</h1>
+    <div className="min-h-screen p-8 transition-colors duration-300 ease-in-out bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+      <div className="max-w-4xl mx-auto p-6">
+        <header className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold">🧠 PromptKeeper</h1>
           <ThemeToggle />
-        </div>
+        </header>
 
         {!token ? (
           <LoginForm onLogin={handleLogin} />
@@ -38,5 +32,3 @@ function App() {
     </div>
   );
 }
-
-export default App;
