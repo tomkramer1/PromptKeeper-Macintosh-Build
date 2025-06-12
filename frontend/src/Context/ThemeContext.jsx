@@ -1,9 +1,9 @@
+// src/Context/ThemeContext.jsx
 import { createContext, useContext, useEffect, useState } from 'react';
 
 const ThemeContext = createContext({ dark: false, toggle: () => {} });
 
 export const ThemeProvider = ({ children }) => {
-  /* Prefer saved value, fallback to OS preference */
   const [dark, setDark] = useState(() => {
     const saved = localStorage.getItem('theme');
     if (saved === 'dark') return true;
@@ -12,7 +12,6 @@ export const ThemeProvider = ({ children }) => {
   });
 
   useEffect(() => {
-    /* Tailwind is set to `darkMode: "class"` so we only flip a class */
     document.documentElement.classList.toggle('dark', dark);
     localStorage.setItem('theme', dark ? 'dark' : 'light');
   }, [dark]);
