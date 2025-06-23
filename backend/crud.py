@@ -58,3 +58,15 @@ def get_all_prompts(db: Session):
 
 def get_prompts_by_user(db: Session, user_id: int):
     return db.query(models.Prompt).filter(models.Prompt.user_id == user_id).order_by(models.Prompt.created_at.desc()).all()
+def delete_prompt(db: Session, prompt_id: int, owner: str | None = None) -> bool:
+    """
+    Delete a prompt by id.
+    If owner is passed, only delete if prompt.user == owner.
+    Returns True if something was deleted.
+    """
+    q = db.query(models.Prompt).filter(models.Prompt.id == prompt_id)
+    if owner:
+        q = q.filter(models.Prompt.user == owner)
+    deleted = q.delete()
+    db.commit()
+    return bool(deleted)

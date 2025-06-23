@@ -1,81 +1,141 @@
-import { useEffect, useState } from 'react';
-import API from '../api/axios';
+// src/components/PromptList.jsx
+import { useEffect, useState } from "react";
+import API from "../api/axios";
 
-function PromptList() {
-  const [prompts, setPrompts] = useState([]);
+/* ---------------------------------------------------------------- helpers */
+const deletePrompt = (id, token) =>
+  API.delete(`/prompts/${id}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+/* ---------------------------------------------------------------- main */
+export default function PromptList({ token, onUnauthorized }) {
+  const [prompts, setPrompts]   = useState([]);
   const [onlyMine, setOnlyMine] = useState(false);
 
-  const fetchPrompts = async () => {
-    const res = await API.get('/prompts/', {
-      params: {
-        only_mine: onlyMine
+  /* ----------------------------- fetch list */
+  async function fetchPrompts() {
+    try {
+      const { data } = await API.get("/prompts", {
+        params:  { only_mine: onlyMine },
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      setPrompts(data);
+    } catch (err) {
+      if (err.response?.status === 401) {
+        // 🔐 not logged in or token expired
+        setOnlyMine(false);
+        onUnauthorized?.();            // ⇦ tell App.jsx to redirect
+        return;
       }
-    });
-    setPrompts(res.data);
-  };
+      console.error(err);
+      alert("Could not load prompts");
+    }
+  }
 
   useEffect(() => {
     fetchPrompts();
-  }, [onlyMine]);
+  }, [onlyMine, token]);
 
-  const downloadCSV = () => {
-  API.get('/export/', {
-    responseType: 'blob'
-  })
-  .then(res => {
-    const blob = new Blob([res.data], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'my_prompts.csv';
-    a.click();
-    window.URL.revokeObjectURL(url);
-  })
-  .catch(err => {
-    console.error('❌ Export error:', err.response || err.message); // 👈 ADD THIS
-    alert('Export failed.');
-  });
-};
+  /* ----------------------------- delete one */
+  async function handleDelete(id) {
+    if (!window.confirm("Delete this prompt?")) return;
+    try {
+      await deletePrompt(id, token);
+      setPrompts((prev) => prev.filter((p) => p.id !== id));
+    } catch (err) {
+      if (err.response?.status === 401) {
+        onUnauthorized?.();
+        return;
+      }
+      console.error(err);
+      alert("Delete failed");
+    }
+  }
 
+  /* ----------------------------- csv export */
+  async function downloadCSV() {
+    try {
+      const res  = await API.get("/export", { responseType: "blob" });
+      const blob = new Blob([res.data], { type: "text/csv" });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement("a");
+      a.href = url;
+      a.download = "prompts.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      alert("Export failed");
+    }
+  }
 
+  /* ----------------------------- UI */
   return (
-    <div className="bg-white p-4 shadow">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="font-bold">Your Prompts</h2>
-        <div>
-          <label className="text-sm mr-4">
-            <input
-              type="checkbox"
-              checked={onlyMine}
-              onChange={(e) => setOnlyMine(e.target.checked)}
-              className="mr-2"
-            />
-            Show only mine
-          </label>
+    <section
+      className="mb-6 rounded-lg border p-6 shadow-sm
+                 border-gray-200 bg-white text-gray-900
+                 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+    >
+      <header className="mb-4 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Your Prompts</h2>
+
+        <div className="flex items-center gap-4">
+          {token && (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={onlyMine}
+                onChange={(e) => setOnlyMine(e.target.checked)}
+                className="accent-indigo-600"
+              />
+              Show only mine
+            </label>
+          )}
+
           <button
             onClick={downloadCSV}
-            className="bg-indigo-600 text-white px-3 py-1 rounded text-sm"
+            className="rounded bg-indigo-600 px-3 py-1 text-sm font-medium text-white
+                       hover:bg-indigo-700 active:bg-indigo-800"
           >
-            Export CSV
+            Export&nbsp;CSV
           </button>
         </div>
-      </div>
+      </header>
 
       {prompts.length === 0 ? (
-        <p>No prompts yet.</p>
+        <p className="italic text-gray-500">No prompts yet.</p>
       ) : (
-        <ul>
-          {prompts.map(p => (
-            <li key={p.id} className="border-b py-2">
-              <strong>{p.title}</strong>{' '}
-              <span className="text-xs text-gray-500">v{p.version}</span>
-              <div className="text-sm" dangerouslySetInnerHTML={{ __html: p.content }} />
+        <ul className="space-y-4">
+          {prompts.map((p) => (
+            <li
+              key={p.id}
+              className="rounded border p-4 border-gray-200 dark:border-gray-700"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <strong>{p.title}</strong>
+                  <span className="ml-1 text-xs text-gray-500">v{p.version}</span>
+                </div>
+
+                <button
+                  onClick={() => handleDelete(p.id)}
+                  title="Delete"
+                  className="text-red-500 hover:text-red-600"
+                >
+                  🗑
+                </button>
+              </div>
+
+              <div
+                className="prose prose-sm mt-2 max-w-none break-words whitespace-pre-wrap
+                           dark:prose-invert"
+                dangerouslySetInnerHTML={{ __html: p.content }}
+              />
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
-
-export default PromptList;
