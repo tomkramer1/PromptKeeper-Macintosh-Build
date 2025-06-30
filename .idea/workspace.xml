@@ -5,12 +5,12 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="c353b442-5f0a-4003-8e7e-c8447f409ac4" name="Changes" comment="Merge remote-tracking branch 'origin/main'&#10;&#10;# Conflicts:&#10;#&#9;.idea/workspace.xml&#10;#&#9;backend/auth/routes.py&#10;#&#9;backend/main.py&#10;#&#9;backend/routers/prompts.py&#10;#&#9;frontend/package.json&#10;#&#9;frontend/src/components/PromptForm.jsx&#10;#&#9;frontend/src/components/PromptList.jsx">
-      <change afterPath="$PROJECT_DIR$/frontend/src/components/AuthButton.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/PromptKeeper.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/PromptKeeper.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/frontend/src/components/SignUpForm.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/App.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/App.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/components/PromptList.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/PromptList.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/auth/auth_utils.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/auth/auth_utils.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/AuthButton.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/AuthButton.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/LoginForm.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/LoginForm.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/requirements.txt" beforeDir="false" afterPath="$PROJECT_DIR$/requirements.txt" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -92,7 +92,7 @@
       <workItem from="1750717204393" duration="784000" />
       <workItem from="1750718270737" duration="4679000" />
       <workItem from="1750723041591" duration="34000" />
-      <workItem from="1751041572072" duration="8780000" />
+      <workItem from="1751041572072" duration="28585000" />
     </task>
     <task id="LOCAL-00001" summary="initial commit: project setup">
       <option name="closed" value="true" />
@@ -198,7 +198,15 @@
       <option name="project" value="LOCAL" />
       <updated>1750723049182</updated>
     </task>
-    <option name="localTasksCounter" value="14" />
+    <task id="LOCAL-00014" summary="Merge remote-tracking branch 'origin/main'&#10;&#10;# Conflicts:&#10;#&#9;.idea/workspace.xml&#10;#&#9;backend/auth/routes.py&#10;#&#9;backend/main.py&#10;#&#9;backend/routers/prompts.py&#10;#&#9;frontend/package.json&#10;#&#9;frontend/src/components/PromptForm.jsx&#10;#&#9;frontend/src/components/PromptList.jsx">
+      <option name="closed" value="true" />
+      <created>1751077870672</created>
+      <option name="number" value="00014" />
+      <option name="presentableId" value="LOCAL-00014" />
+      <option name="project" value="LOCAL" />
+      <updated>1751077870672</updated>
+    </task>
+    <option name="localTasksCounter" value="15" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
