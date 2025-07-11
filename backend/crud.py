@@ -7,14 +7,18 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 from . import models
 
-def create_prompt(db: Session, prompt: schemas.PromptCreate, parent_id: int = None):
-    version = get_next_version(db, prompt.user, prompt.content, parent_id)
+def create_prompt(db: Session, prompt: schemas.PromptCreate):
+    user = getattr(prompt, "user", None)          # accept missing attr
+    parent_id = getattr(prompt, "parent_id", None)
+
+    version = get_next_version(db, user, prompt.content, parent_id)
+
     db_prompt = models.Prompt(
-        user=prompt.user,
-        title=prompt.title,
-        content=prompt.content,
-        version=version,
-        parent_id=parent_id
+        title      = prompt.title,
+        content    = prompt.content,
+        version    = version,
+        user       = user,
+        parent_id  = parent_id,
     )
     db.add(db_prompt)
     db.commit()
@@ -56,6 +60,21 @@ def search_prompts(
 def get_all_prompts(db: Session):
     return db.query(models.Prompt).order_by(models.Prompt.created_at.desc()).all()
 
+# ─────────────────────────────────────────────────────────────
+def update_prompt(db: Session, prompt_id: int, upd: schemas.PromptUpdate) -> models.Prompt:
+    row: models.Prompt | None = db.get(models.Prompt, prompt_id)
+    if not row:
+        raise HTTPException(404, "Prompt not found")
+
+    row.title    = upd.title
+    row.content  = upd.content
+    row.version += 1            # auto-increment
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+
 def get_prompts_by_user(db: Session, user_id: int):
     return db.query(models.Prompt).filter(models.Prompt.user_id == user_id).order_by(models.Prompt.created_at.desc()).all()
 def delete_prompt(db: Session, prompt_id: int, owner: str | None = None) -> bool:
@@ -70,3 +89,4 @@ def delete_prompt(db: Session, prompt_id: int, owner: str | None = None) -> bool
     deleted = q.delete()
     db.commit()
     return bool(deleted)
+

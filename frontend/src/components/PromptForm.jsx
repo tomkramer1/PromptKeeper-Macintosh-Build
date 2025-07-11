@@ -1,80 +1,117 @@
 // src/components/PromptForm.jsx
-import { useState }   from "react";
-import API            from "../api/axios";
-import ReactQuill     from "react-quill";
+import { useEffect, useState } from "react";
+import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
+import API from "../api/axios";
 
-export default function PromptForm() {
-  const [title,   setTitle]   = useState("");
-  const [content, setContent] = useState("");
+/**
+ * PromptForm
+ * ──────────
+ * • create-mode  ⇢ initial === null  ⇢ POST /prompts
+ * • edit-mode    ⇢ initial is a Prompt object  ⇢ PUT  /prompts/:id
+ *
+ * Props
+ * ─────
+ * initial ?: { id:number, title:string, content:string, … }
+ * onDone()  – called after successful save (parent usually refreshes list)
+ * onCancel? – optional; if supplied a “Cancel” button is shown in edit-mode
+ */
+export default function PromptForm({ initial = null, onDone, onCancel }) {
+  /* ── local state ────────────────────────────────────────── */
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [body,  setBody]  = useState(initial?.content ?? "");
+  const [busy,  setBusy]  = useState(false);
 
-  async function submitPrompt() {
+  /* keep form in sync when user picks another prompt to edit */
+  useEffect(() => {
+    setTitle(initial?.title   ?? "");
+    setBody( initial?.content ?? "");
+  }, [initial]);
+
+  /* little helper */
+  const reset = () => { setTitle(""); setBody(""); };
+
+  /* ── submit (create OR update) ──────────────────────────── */
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+
     try {
-      await API.post("/prompts/", { user: "anonymous", title, content });
-      alert("Prompt submitted!");
-      setTitle("");
-      setContent("");
+      if (initial) {
+        /* edit → PUT (version bump handled server-side) */
+        await API.put(`/prompts/${initial.id}`, { title, content: body });
+      } else {
+        /* create → POST */
+        await API.post("/prompts", { title, content: body });
+      }
+
+      onDone?.();    // parent refreshes list / hides form
+      reset();
     } catch (err) {
       console.error(err);
-      alert("Error submitting prompt");
+      alert("Error saving prompt");
+    } finally {
+      setBusy(false);
     }
-  }
+  };
 
+  /* ── UI ─────────────────────────────────────────────────── */
   return (
-    <section
-      className="
-        mb-6 rounded-lg border p-6 shadow-sm
-        border-gray-200 bg-white  text-gray-900
-        dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100
-      "
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow
+                 dark:border-gray-700 dark:bg-[#1e1e2f]"
     >
-      <h2 className="mb-4 text-lg font-semibold">Submit New Prompt</h2>
+      <h2 className="text-lg font-semibold">
+        {initial ? "Edit Prompt" : "New Prompt"}
+      </h2>
 
-      {/* ── title field ───────────────────────────────────────── */}
       <input
         type="text"
-        placeholder="Prompt Title"
+        placeholder="Title"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        className="
-          mb-3 w-full rounded border p-2
-          border-gray-300 bg-gray-100  text-gray-900 placeholder-gray-600
-          focus:border-indigo-500 focus:outline-none
-          dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400
-        "
+        required
+        className="w-full rounded border border-gray-300 p-2
+                   focus:border-indigo-500 focus:outline-none
+                   dark:border-gray-600 dark:bg-[#29293e] dark:text-gray-100"
       />
 
-      {/* ── rich-text editor ─────────────────────────────────── */}
       <ReactQuill
         theme="snow"
-        value={content}
-        onChange={setContent}
-        placeholder="Write your rich prompt here…"
-        className="
-          mb-4 bg-gray-100 text-gray-900
-          dark:bg-gray-800 dark:text-gray-100
-
-          /* Quill inner elements */
-          [&>.ql-container]:rounded-b
-          [&>.ql-container]:bg-transparent
-          dark:[&>.ql-container]:bg-transparent
-
-          [&>.ql-toolbar]:rounded-t [&>.ql-toolbar]:bg-gray-50
-          dark:[&>.ql-toolbar]:bg-gray-700
-        "
+        value={body}
+        onChange={setBody}
+        className="bg-white dark:bg-white/90"
+        modules={{
+          toolbar: [
+            ["bold", "italic", "underline"],
+            [{ list: "ordered" }, { list: "bullet" }],
+            ["link", "clean"],
+          ],
+        }}
       />
 
-      {/* ── submit button ─────────────────────────────────────── */}
-      <button
-        onClick={submitPrompt}
-        className="
-          rounded bg-emerald-600 px-5 py-2 font-medium text-white
-          hover:bg-emerald-700 active:bg-emerald-800
-          dark:bg-emerald-500 dark:hover:bg-emerald-600
-        "
-      >
-        Submit
-      </button>
-    </section>
+      <div className="flex items-center gap-3">
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded bg-teal-600 px-4 py-2 font-medium text-white
+                     hover:bg-teal-700 active:bg-teal-800 disabled:opacity-60"
+        >
+          {busy ? "Saving…" : initial ? "Save Changes" : "Create"}
+        </button>
+
+        {initial && onCancel && (
+          <button
+            type="button"
+            onClick={() => { reset(); onCancel(); }}
+            className="rounded border border-gray-400 px-3 py-2 text-sm
+                       hover:bg-gray-100 dark:hover:bg-gray-700"
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
   );
 }

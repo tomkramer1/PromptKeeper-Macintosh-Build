@@ -1,0 +1,6 @@
+title,content,version,user,parent_id
+"Greet","Write a friendly greeting for a customer support email.",1,,
+"Explain like I'm 5","Explain quantum entanglement so a 5-year-old can understand.",1,,
+"Refactor code","Refactor the following Python script for clarity and speed.",2,alice,
+"Follow-up reply","Generate a polite follow-up email for a job application.",1,bob,
+"Tweet thread","Draft a 5-tweet thread about AI ethics.",1,,

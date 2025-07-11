@@ -2,26 +2,20 @@
 from datetime import datetime
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import csv, textwrap
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from .. import crud, schemas
-from ..database import SessionLocal, Base, engine
+from .. import crud, models, schemas
+from ..database import Base, SessionLocal, engine
 from ..utils.export_csv import write_prompts_to_csv
-from ..crud import delete_prompt
-
-# ─── optional auth ───────────────────────────────────────────
-# from backend.auth.auth_utils import get_current_user
-# from backend.auth.models import User
-# ─────────────────────────────────────────────────────────────
 
 Base.metadata.create_all(bind=engine)
-
 router = APIRouter(prefix="/prompts", tags=["prompts"])
 
 
-# ────────────────────────── helpers ──────────────────────────
+# ────── helpers ───────────────────────────────────────────────
 def get_db():
     db = SessionLocal()
     try:
@@ -30,68 +24,91 @@ def get_db():
         db.close()
 
 
-# ────────────────────────── CREATE ───────────────────────────
-@router.post("",  response_model=schemas.Prompt)   #  /prompts
-@router.post("/", response_model=schemas.Prompt)   #  /prompts/
-def create_prompt(
-    prompt: schemas.PromptCreate,
-    db: Session = Depends(get_db)
-):
+# ────── CRUD routes ──────────────────────────────────────────
+@router.post("", response_model=schemas.Prompt)
+def create_prompt(prompt: schemas.PromptCreate, db: Session = Depends(get_db)):
     return crud.create_prompt(db, prompt)
 
 
-# ────────────────────────── READ (list) ──────────────────────
-@router.get("",  response_model=List[schemas.Prompt])   #  /prompts
-@router.get("/", response_model=List[schemas.Prompt])   #  /prompts/
+@router.get("", response_model=List[schemas.Prompt])
 def list_prompts(
     skip: int = 0,
     limit: int = 100,
-    only_mine: bool = False,
     db: Session = Depends(get_db),
-    # current_user: User = Depends(get_current_user)     # uncomment for auth
 ):
-    if only_mine:
-        # return crud.get_prompts_by_user(db, current_user.id)
-        raise HTTPException(401, "Auth not yet wired")   # placeholder
+    # **no manual re-marshalling** – let Pydantic handle it
     return crud.get_prompts(db, skip=skip, limit=limit)
 
 
-# ────────────────────────── SEARCH ───────────────────────────
 @router.get("/search", response_model=List[schemas.Prompt])
 def search_prompts(
-    text: Optional[str]        = None,
-    user: Optional[str]        = None,
-    version: Optional[int]     = None,
-    title: Optional[str]       = None,
+    text: Optional[str] = None,
+    user: Optional[str] = None,
+    version: Optional[int] = None,
+    title: Optional[str] = None,
     start_date: Optional[datetime] = None,
-    end_date:   Optional[datetime] = None,
+    end_date: Optional[datetime] = None,
     db: Session = Depends(get_db),
 ):
     return crud.search_prompts(db, text, user, version, start_date, end_date, title)
 
 
-# ────────────────────────── EXPORT CSV ───────────────────────
+# ────── CSV export ───────────────────────────────────────────
 @router.get("/export")
 def export_csv(db: Session = Depends(get_db)):
     prompts = crud.get_all_prompts(db)
     if not prompts:
-        raise HTTPException(404, detail="No prompts to export")
-
+        raise HTTPException(404, "No prompts to export")
     file_path = write_prompts_to_csv(prompts)
-    return FileResponse(
-        file_path,
-        media_type="text/csv",
-        filename="prompts_export.csv",
-    )
+    return FileResponse(file_path, media_type="text/csv", filename="prompts_export.csv")
 
 
-# ────────────────────────── DELETE ───────────────────────────
-@router.delete("/{prompt_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_prompt(
-    prompt_id: int,
+# ────── CSV import ───────────────────────────────────────────
+@router.post("/import", status_code=201)
+async def import_csv(
+    file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    # current_user: User = Depends(get_current_user)  # uncomment for auth
 ):
-    ok = delete_prompt(db, prompt_id)  # , owner=current_user.username)
-    if not ok:
-        raise HTTPException(404, detail="Prompt not found")
+    if not file.filename.lower().endswith(".csv"):
+        raise HTTPException(400, "Please upload a .csv file")
+
+    content = (await file.read()).decode()
+    reader = csv.DictReader(content.splitlines())
+    created = 0
+
+    for row in reader:
+        # Required columns ↓
+        title = row.get("title") or textwrap.shorten(row.get("content", ""), 30, "…")
+        content_txt = row.get("content") or row.get("Prompt")
+        if not content_txt:
+            continue  # bad row
+
+        db.add(
+            models.Prompt(
+                title=title,
+                content=content_txt,
+                version=int(row.get("version") or 1),
+                user=row.get("user"),                     # can be None
+                parent_id=int(row["parent_id"]) if row.get("parent_id") else None,
+            )
+        )
+        created += 1
+
+    db.commit()
+    return {"imported": created}
+
+# ────── EDIT / DELETE ────────────────────────────────────────
+@router.put("/{prompt_id}", response_model=schemas.Prompt)
+def edit_prompt(
+    prompt_id: int,
+    payload: schemas.PromptUpdate,
+    db: Session = Depends(get_db),
+):
+    return crud.update_prompt(db, prompt_id, payload)
+
+
+@router.delete("/{prompt_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_prompt(prompt_id: int, db: Session = Depends(get_db)):
+    if not crud.delete_prompt(db, prompt_id):
+        raise HTTPException(404, "Prompt not found")
+
