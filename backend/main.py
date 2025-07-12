@@ -6,16 +6,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from backend.database import Base, engine
 # 🧠 Internal imports
 from backend.routers import prompts, upload
 from backend.auth import routes as auth_routes
 from backend.utils.export_csv import write_prompts_to_csv
 from backend.database import SessionLocal
 from backend.crud import get_prompts
+from backend import models            # Prompt model
+from backend.auth import models as auth_models  # User model
+from backend.routers import prompts, upload
+
 
 # 🔥 Initialize app once
 app = FastAPI()
 
+Base.metadata.create_all(bind=engine)
 # 🔌 Middleware
 app.add_middleware(
     CORSMiddleware,

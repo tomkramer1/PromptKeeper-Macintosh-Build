@@ -1,38 +1,43 @@
 # backend/schemas.py
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, constr
+from typing import List, Optional, Union
 
-# ────────────  User  ────────────
-class UserCreate(BaseModel):
-    username: constr(strip_whitespace=True, min_length=3, max_length=50)
-    password: constr(min_length=6)
+from pydantic import BaseModel, ConfigDict
 
-class UserLogin(UserCreate):
-    pass
+# ──────────────────────────────────────────────────────────────
+TagsType = Union[str, List[str], None]          # "a,b"  |  ["a","b"] | None
+# ──────────────────────────────────────────────────────────────
 
-class User(BaseModel):
-    id: int
-    username: str
-    created_at: datetime
-    model_config = {"from_attributes": True}
 
-# ────────────  Prompt  ────────────
 class PromptBase(BaseModel):
-    title: str
+    """Fields clients may send in both create & update calls."""
+    title:   str
     content: str
-    version: int = 1
+    tags:    TagsType = None                    # accept str • list • None
+
 
 class PromptCreate(PromptBase):
+    """POST /prompts payload (identical to PromptBase)."""
     pass
 
-class Prompt(PromptBase):
-    id: int
-    user: Optional[str] = None       # ← NULL allowed
-    parent_id: Optional[int] = None  # ← NULL allowed
-    created_at: datetime
-    model_config = {"from_attributes": True}
 
 class PromptUpdate(BaseModel):
-    title: str
-    content: str
+    """PUT /prompts/:id – everything optional."""
+    title:   Optional[str] = None
+    content: Optional[str] = None
+    tags:    TagsType     = None
+
+
+class Prompt(PromptBase):
+    """
+    What the API returns → front-end.
+
+    NB: FastAPI (Pydantic v2) needs `model_config =
+    ConfigDict(from_attributes=True)` to read ORM objects.
+    """
+    id:         int
+    version:    int
+    parent_id:  Optional[int] = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

@@ -11,7 +11,7 @@ from .. import crud, models, schemas
 from ..database import Base, SessionLocal, engine
 from ..utils.export_csv import write_prompts_to_csv
 
-Base.metadata.create_all(bind=engine)
+#Base.metadata.create_all(bind=engine)
 router = APIRouter(prefix="/prompts", tags=["prompts"])
 
 
@@ -88,8 +88,8 @@ async def import_csv(
                 title=title,
                 content=content_txt,
                 version=int(row.get("version") or 1),
-                user=row.get("user"),                     # can be None
                 parent_id=int(row["parent_id"]) if row.get("parent_id") else None,
+                tags=(row.get("tags") or "").split()  # simple whitespace split
             )
         )
         created += 1
