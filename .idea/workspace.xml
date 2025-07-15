@@ -4,7 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="c353b442-5f0a-4003-8e7e-c8447f409ac4" name="Changes" comment="&#10;Edit and tags working">
+    <list default="true" id="c353b442-5f0a-4003-8e7e-c8447f409ac4" name="Changes" comment="chore: working local full-stack setup (frontend + backend)">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -12,6 +12,7 @@
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
+  <component name="ChangesViewManager" show_ignored="true" />
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
       <list>
@@ -225,7 +226,23 @@
       <option name="project" value="LOCAL" />
       <updated>1752283226160</updated>
     </task>
-    <option name="localTasksCounter" value="18" />
+    <task id="LOCAL-00018" summary="chore: working local full-stack setup (frontend + backend)">
+      <option name="closed" value="true" />
+      <created>1752617159034</created>
+      <option name="number" value="00018" />
+      <option name="presentableId" value="LOCAL-00018" />
+      <option name="project" value="LOCAL" />
+      <updated>1752617159034</updated>
+    </task>
+    <task id="LOCAL-00019" summary="chore: working local full-stack setup (frontend + backend)">
+      <option name="closed" value="true" />
+      <created>1752617238130</created>
+      <option name="number" value="00019" />
+      <option name="presentableId" value="LOCAL-00019" />
+      <option name="project" value="LOCAL" />
+      <updated>1752617238130</updated>
+    </task>
+    <option name="localTasksCounter" value="20" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -248,6 +265,7 @@
     <MESSAGE value="Merge remote-tracking branch 'origin/main'&#10;&#10;# Conflicts:&#10;#&#9;.idea/workspace.xml&#10;#&#9;backend/auth/routes.py&#10;#&#9;backend/main.py&#10;#&#9;backend/routers/prompts.py&#10;#&#9;frontend/package.json&#10;#&#9;frontend/src/components/PromptForm.jsx&#10;#&#9;frontend/src/components/PromptList.jsx" />
     <MESSAGE value="Merge remote-tracking branch 'origin/main'&#10;&#10;included edit button all working" />
     <MESSAGE value="&#10;Edit and tags working" />
-    <option name="LAST_COMMIT_MESSAGE" value="&#10;Edit and tags working" />
+    <MESSAGE value="chore: working local full-stack setup (frontend + backend)" />
+    <option name="LAST_COMMIT_MESSAGE" value="chore: working local full-stack setup (frontend + backend)" />
   </component>
 </project>
