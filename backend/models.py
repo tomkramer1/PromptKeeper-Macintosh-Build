@@ -1,64 +1,55 @@
 # backend/models.py
+"""
+Shared ORM models for PromptKeeper.
+
+* Uses the single `Base` from backend.database.
+* Classic Column / relationship API — no SQLAlchemy‑2 `Mapped[]`.
+* `__allow_unmapped__ = True` silences legacy‑annotation warnings.
+"""
+
 from datetime import datetime
-from typing import List, Optional
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy.orm import relationship
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, JSON
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-
-# ── SQLAlchemy base ───────────────────────────────────────────────
-class Base(DeclarativeBase):  # type: ignore[valid-type]
-    pass
+from backend.database import Base
 
 
-# ── User table ───────────────────────────────────────────────────
+# ─── User ─────────────────────────────────────────────────────────
 class User(Base):
     __tablename__ = "users"
+    __allow_unmapped__ = True     # ignore non‑Mapped annotations
 
-    id:   Mapped[int]  = mapped_column(Integer, primary_key=True, autoincrement=True)
-    username: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
-    password: Mapped[str] = mapped_column(String(128), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
-    )
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    username = Column(String(50), unique=True, nullable=False)
+    hashed_password = Column("password", String(128), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
-    # 🔑 add missing back-reference so SQLAlchemy is happy
-    prompts: Mapped[List["Prompt"]] = relationship(
+    # one‑to‑many Prompts; *no* type hint → avoids MappedAnnotationError
+    prompts = relationship(
+        "Prompt",
         back_populates="author",
         cascade="all, delete-orphan",
     )
 
 
-# ── Prompt table ─────────────────────────────────────────────────
+# ─── Prompt ───────────────────────────────────────────────────────
 class Prompt(Base):
     __tablename__ = "prompts"
+    __allow_unmapped__ = True
 
-    id:   Mapped[int]  = mapped_column(Integer, primary_key=True, autoincrement=True)
-    title:   Mapped[str] = mapped_column(String, nullable=False)
-    content: Mapped[str] = mapped_column(Text, nullable=False)
-    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    title = Column(String, nullable=False)
+    content = Column(Text, nullable=False)
+    version = Column(Integer, default=1, nullable=False)
 
-    # foreign-key to users  (optional → nullable)
-    user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id"), nullable=True
-    )
-    author: Mapped[Optional[User]] = relationship(back_populates="prompts")
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    author = relationship("User", back_populates="prompts")
 
-    # parent/child relationship (for versions / forks, optional)
-    parent_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("prompts.id"), nullable=True
-    )
+    parent_id = Column(Integer, ForeignKey("prompts.id"), nullable=True)
 
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
-    )
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
-    # ✅ TAGS  — store as JSON (falls back to TEXT on SQLite)
-    tags: Mapped[List[str]] = mapped_column(
-        JSON,          # ← **no ARRAY**, JSON serialises to TEXT in SQLite
-        default=list,
-        nullable=False,
-    )
+    tags = Column(JSON, default=list, nullable=False)  # JSON falls back to TEXT in SQLite
 
-    # convenience helper (not strictly needed)
-    def __repr__(self) -> str:
+    def __repr__(self):
         return f"<Prompt {self.id} v{self.version} '{self.title[:15]}...'>"

@@ -1,11 +1,8 @@
-from sqlalchemy import Column, Integer, String, DateTime
-from sqlalchemy.sql import func
-from backend.database import Base
+# backend/auth/models.py
+"""
+Re‑exports the shared User model; no new classes here.
+"""
 
-class User(Base):
-    __tablename__ = "users"
+from backend.models import User  # noqa: F401
 
-    id = Column(Integer, primary_key=True, index=True)
-    username = Column(String, unique=True, index=True)
-    hashed_password = Column(String)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+__all__ = ["User"]
