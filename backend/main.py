@@ -1,53 +1,70 @@
 # backend/main.py
+"""
+PromptKeeper API entry‑point.
+Serves FastAPI routes *and* the built React bundle when it exists,
+so you can run locally without the frontend build and run in Docker/Fly
+after `npm run build`.
+"""
 
-from fastapi import FastAPI, Depends
-from fastapi.responses import FileResponse
+import os
+from pathlib import Path
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
-from backend.database import Base, engine
-# 🧠 Internal imports
-from backend.routers import prompts, upload
+from backend.database import Base, engine, SessionLocal
 from backend.auth import routes as auth_routes
-from backend.utils.export_csv import write_prompts_to_csv
-from backend.database import SessionLocal
-from backend.crud import get_prompts
-from backend import models            # Prompt model
-from backend.auth import models as auth_models  # User model
 from backend.routers import prompts, upload
 
-
-# 🔥 Initialize app once
+# ─────────────────────────────────────────────
 app = FastAPI()
 
+# DB tables
 Base.metadata.create_all(bind=engine)
-# 🔌 Middleware
+
+# CORS – allow localhost dev ports and the Fly URL (set via env var)
+FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:5174"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:5174",
+        FRONTEND_ORIGIN,
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# 🧾 OAuth2 (for docs auth headers)
+# Serve React build if present
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+if STATIC_DIR.is_dir():
+    app.mount(
+        "/",
+        StaticFiles(directory=STATIC_DIR, html=True),
+        name="static",
+    )
+
+# OAuth2 helper for Swagger “Authorize” button
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
-# 📡 Register routers
+# Routers
 app.include_router(auth_routes.router)
 app.include_router(prompts.router)
 app.include_router(upload.router)
 
-# 🛠️ DB session dependency
+# Dependency for DB sessions
 def get_db():
-    db = SessionLocal()
+    db: Session = SessionLocal()
     try:
         yield db
     finally:
         db.close()
 
-# ✅ Quick test route for Swagger
+# Health‑check
 @app.get("/ping")
 def ping():
     return {"msg": "pong"}
