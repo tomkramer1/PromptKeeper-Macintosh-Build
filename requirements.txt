@@ -8,5 +8,6 @@ alembic
 python-jose[cryptography]
 passlib[bcrypt]
 bcrypt<4.0.0
+python-dotenv>=1.0.1     # ← add this
 
          # for form uploads
