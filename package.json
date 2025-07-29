@@ -1,0 +1,42 @@
+{
+  "name": "promptkeeper",
+  "version": "0.0.1",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "concurrently \"npm --workspace frontend run dev\" \"cross-env ELECTRON_DISABLE_SECURITY_WARNINGS=1 wait-on http://localhost:5173 && electron .\"",
+    "electron": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.promptkeeper.app",
+    "productName": "PromptKeeper",
+    "files": [
+      "electron/**/*",
+      "frontend/dist/**/*",
+      "backend/**/*"
+    ],
+    "directories": {
+      "buildResources": "resources",
+      "output": "release"
+    },
+    "asar": true,
+    "extraMetadata": {
+      "main": "electron/main.js"
+    }
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
+    "electron": "^30.2.5",
+    "electron-builder": "^26.0.12",
+    "wait-on": "^7.1.0"
+  },
+  "dependencies": {
+    "papaparse": "^5.5.3"
+  }
+}

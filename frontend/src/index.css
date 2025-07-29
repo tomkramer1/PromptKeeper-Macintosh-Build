@@ -1,62 +1,17 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-
-/* ── make code blocks wrap instead of forcing a scroll bar ───────────── */
-.prose pre,
-.prose pre code {
-  white-space: pre-wrap;   /* honour \n but still wrap long words      */
-  word-break:  break-all;  /* if a veeery long word is pasted, wrap it */
-}
-
-
-/* ---------- Quill dark-mode tweaks ------------------------------ */
-/* shared border / bg */
-.ql-toolbar,
-.ql-container {
-  @apply bg-white border border-gray-300 text-gray-800;
-}
-html.dark .ql-toolbar,
-html.dark .ql-container {
-  @apply bg-gray-800 border border-gray-600 text-gray-100;
-}
-
-/* icon strokes & fills (bold, italic …) */
-html.dark .ql-snow .ql-stroke        { stroke: theme(colors.gray.300); }
-html.dark .ql-snow .ql-fill          { fill  : theme(colors.gray.300);  }
-html.dark .ql-snow .ql-picker-label  { color : theme(colors.gray.300); }
-
-/* actual editing area */
-.ql-editor {
-  @apply min-h-[8rem] leading-relaxed;
-  /* default (light) mode text is already dark enough */
-}
-html.dark .ql-editor {
-  color: theme(colors.gray.100);
-}
-html.dark .ql-editor::placeholder {
-  color: theme(colors.gray.400);
-}
-
-@layer base {
-  html       { @apply bg-white text-gray-900; }
-  html.dark  { @apply bg-gray-900 text-gray-100; }
-}
-
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
   color-scheme: light dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #242424;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-
 
 a {
   font-weight: 500;

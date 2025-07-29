@@ -1,70 +1,45 @@
-# backend/main.py
-"""
-PromptKeeper API entry‑point.
-
-• API routes at /login, /signup, /prompts, …
-• React build assets served from /assets/
-• index.html on GET /
-"""
-
-import os
-from pathlib import Path
+import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import OAuth2PasswordBearer
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-from sqlalchemy.orm import Session
 
-from backend.database import Base, engine, SessionLocal
-from backend import models                     # ← make sure Prompt table is known
-from backend.auth import routes as auth_routes
-from backend.routers import prompts, upload
+# Import your database setup
+from database import init_db
 
-app = FastAPI()
+# Import your API routes (adjust these imports based on your actual files)
+# from routes import your_router
 
-# now SQLAlchemy knows all tables
-Base.metadata.create_all(bind=engine)
+app = FastAPI(title="PromptKeeper API", version="1.0.0")
 
-# ── CORS ─────────────────────────────────────
-FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
+# Configure CORS for your Electron app
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:5174",
-        FRONTEND_ORIGIN,
-    ],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# ── static bundle ────────────────────────────
-STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
-if STATIC_DIR.is_dir():
-    app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
+# Initialize database on startup
+@app.on_event("startup")
+async def startup_event():
+    init_db()
 
-    @app.get("/")
-    def spa_index():
-        return FileResponse(STATIC_DIR / "index.html")
+# Add your API routes here
+# app.include_router(your_router, prefix="/api")
 
-# ── auth helper ──────────────────────────────
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+@app.get("/")
+async def root():
+    return {"message": "PromptKeeper API is running"}
 
-# ── routers ──────────────────────────────────
-app.include_router(auth_routes.router)
-app.include_router(prompts.router)
-app.include_router(upload.router)
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy"}
 
-# ── DB dependency ────────────────────────────
-def get_db():
-    db: Session = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-@app.get("/ping")
-def ping():
-    return {"msg": "pong"}
+if __name__ == "__main__":
+    uvicorn.run(
+        "main:app",
+        host="127.0.0.1",
+        port=8000,
+        reload=True,
+        log_level="info"
+    )

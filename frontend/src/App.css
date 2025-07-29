@@ -1,43 +1,308 @@
+/*──────────────────────────────────────────────────────────────
+  1.  DESIGN TOKENS   (light & dark)
+──────────────────────────────────────────────────────────────*/
+:root {
+  --bg-grad-start: #f5f7fa;
+  --bg-grad-end:   #e4ecf7;
+  --card-bg:       rgba(255,255,255,0.95);
+  --card-border:   rgba(255,255,255,0.20);
+  --text-main:     #333;
+  --text-subtle:   #666;
 
-#root {
-  max-width: 1280px;
+  --accent-start:  #667eea;
+  --accent-end:    #764ba2;
+  --accent-shadow: rgba(102,126,234,0.30);
+  --accent-shadow-h: rgba(102,126,234,0.40);
+}
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+  width: 100%; /* Add this */
+  max-width: 100%; /* Add this */
+}
+
+.App {
+  min-height: 200vh;
+  display: flex;
+  flex-direction: column;
+  padding: 40px 80px;  /* increased horizontal padding */
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  width: 1000px;
+  max-width: 1200px;  /* increased max-width */
+  margin: 0 auto;  /* center the content */
+}
+
+/* adjust other sections to match */
+.app-header,
+.prompt-input-section,
+.prompts-section {
+  width: 100%;
+  max-width: 1200px;  /* match main-content width */
   margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
+:root[data-theme="dark"] {
+  --bg-grad-start: #1e2029;
+  --bg-grad-end:   #2d3040;
+  --card-bg:       rgba(45,48,61,0.90);
+  --card-border:   rgba(255,255,255,0.08);
+  --text-main:     #f0f0f0;
+  --text-subtle:   #9ca3af;
+
+  --accent-start:  #8e66ff;
+  --accent-end:    #b84bfb;
+  --accent-shadow: rgba(142,102,255,0.25);
+  --accent-shadow-h: rgba(142,102,255,0.35);
 }
 
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+/*──────────────────────────────────────────────────────────────
+  2.  RESET / BASE
+──────────────────────────────────────────────────────────────*/
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto','Oxygen',sans-serif;
+  background:linear-gradient(135deg,var(--bg-grad-start),var(--bg-grad-end));
+  color:var(--text-main);
+  min-height:100vh;
+  transition:background .4s ease;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
+.App{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  padding:20px;
 }
 
-.card {
-  padding: 2em;
+/*──────────────────────────────────────────────────────────────
+  3.  HEADER
+──────────────────────────────────────────────────────────────*/
+.app-header{
+  background:var(--card-bg);
+  backdrop-filter:blur(10px);
+  border-radius:15px;
+  padding:30px;
+  margin-bottom:30px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  box-shadow:0 8px 32px rgba(0,0,0,.1);
+  border:1px solid var(--card-border);
 }
 
-.read-the-docs {
-  color: #888;
+.header-content h1{
+  margin:0 0 5px;
+  font-size:2.5rem;
+  font-weight:700;
+  background:linear-gradient(135deg,var(--accent-start),var(--accent-end));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.subtitle{margin:0;color:var(--text-subtle);font-size:1.1rem;font-weight:400}
+
+/* theme toggle */
+.theme-toggle{
+  display:inline-flex;justify-content:center;align-items:center;
+  width:40px;height:40px;border-radius:50%;border:none;
+  background:linear-gradient(135deg,var(--accent-start),var(--accent-end));
+  color:#fff;font-size:1.2rem;cursor:pointer;
+  transition:transform .2s,box-shadow .2s;
+}
+.theme-toggle:hover{transform:translateY(-2px);box-shadow:0 6px 18px var(--accent-shadow-h)}
+
+/*──────────────────────────────────────────────────────────────
+  4.  HEADER ACTION BUTTONS (import / export)
+──────────────────────────────────────────────────────────────*/
+.header-actions{
+  display:flex;gap:12px;align-items:center;
+}
+
+.header-btn,
+.toolbar-btn{                /* same look for toolbar too */
+  background:rgba(102,126,234,.08);
+  color:#667eea;
+  border:2px solid #667eea;
+  padding:10px 18px;
+  font-size:.9rem;
+  font-weight:600;
+  border-radius:8px;
+  cursor:pointer;
+  transition:background .25s,color .25s;
+}
+.header-btn:hover:not(:disabled),
+.toolbar-btn:hover:not(:disabled){
+  background:#667eea;color:#fff;
+}
+.header-btn:disabled,
+.toolbar-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/*──────────────────────────────────────────────────────────────
+  5.  MAIN COLUMN  (centred & wider)
+──────────────────────────────────────────────────────────────*/
+.main-content{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;   /* centre children horizontally */
+  gap:30px;
+}
+
+/* cards */
+.prompt-input-section,
+.prompts-section{
+  width:100%;
+  max-width:900px;       /* ← adjust width here */
+  margin:0 auto;
+  background:var(--card-bg);
+  backdrop-filter:blur(10px);
+  padding:30px;
+  border-radius:15px;
+  box-shadow:0 8px 32px rgba(0,0,0,.1);
+  border:1px solid var(--card-border);
+}
+
+/*──────────────────────────────────────────────────────────────
+  6.  INPUT AREA
+──────────────────────────────────────────────────────────────*/
+.prompt-input-section h2{margin:0 0 20px;color:var(--text-main);font-size:1.5rem}
+
+.prompt-toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+
+.input-group{display:flex;flex-direction:column;gap:15px}
+
+.prompt-title-input,
+.prompt-textarea,
+.prompt-tags-input{
+  width:100%;
+  border:2px solid #e1e8ed;
+  border-radius:10px;
+  background:rgba(255,255,255,.8);
+  font-family:inherit;
+  transition:border-color .3s,box-shadow .3s,background .3s;
+  color:inherit;
+}
+.prompt-title-input{padding:15px 20px;font-size:16px}
+.prompt-textarea   {padding:20px;font-size:15px;min-height:150px;line-height:1.6;resize:vertical}
+.prompt-tags-input {padding:15px 20px;font-size:16px}
+
+.prompt-title-input:focus,
+.prompt-textarea:focus,
+.prompt-tags-input:focus{
+  outline:none;border-color:var(--accent-start);
+  box-shadow:0 0 0 3px rgba(102,126,234,.1);
+  background:#fff;
+}
+
+/* add button */
+.add-button{
+  align-self:flex-start;
+  background:linear-gradient(135deg,var(--accent-start),var(--accent-end));
+  color:#fff;border:none;padding:15px 30px;border-radius:10px;
+  font-size:16px;font-weight:600;cursor:pointer;
+  transition:transform .3s,box-shadow .3s;
+  box-shadow:0 4px 15px var(--accent-shadow);
+}
+.add-button:hover:not(:disabled){
+  transform:translateY(-2px);
+  box-shadow:0 8px 25px var(--accent-shadow-h);
+}
+.add-button:disabled{background:#ccc;cursor:not-allowed;transform:none;box-shadow:none}
+
+/*──────────────────────────────────────────────────────────────
+  7.  PROMPT LIST
+──────────────────────────────────────────────────────────────*/
+.section-header{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:25px
+}
+.section-header h2{margin:0;color:var(--text-main);font-size:1.5rem;font-weight:600}
+
+.prompt-count{
+  background:linear-gradient(135deg,var(--accent-start),var(--accent-end));
+  color:#fff;padding:6px 12px;border-radius:15px;font-size:14px;font-weight:500
+}
+
+.prompts-list{display:grid;gap:20px}
+
+/* empty-state */
+.no-prompts{text-align:center;padding:60px 40px;background:rgba(102,126,234,.05);border-radius:15px;border:2px dashed rgba(102,126,234,.2)}
+.no-prompts-icon{font-size:4rem;margin-bottom:20px}
+.no-prompts h3{margin:0 0 10px;font-size:1.5rem;color:var(--text-main)}
+.no-prompts p {margin:0;font-size:1.1rem;color:var(--text-subtle);line-height:1.6}
+
+/* card */
+.prompt-card{
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-radius:12px;
+  padding:25px;
+  transition:transform .3s;
+  box-shadow:0 4px 15px rgba(0,0,0,.05)
+}
+.prompt-card:hover{transform:translateY(-2px)}
+
+.prompt-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.prompt-title {margin:0;font-size:1.25rem;font-weight:600;color:var(--text-main)}
+
+.prompt-actions{display:flex;gap:10px}
+.action-button{background:none;border:none;font-size:1.1rem;cursor:pointer;transition:transform .15s}
+.action-button:hover{transform:scale(1.15)}
+.delete-button{color:#e74c3c}
+
+.prompt-content{white-space:pre-line;margin-bottom:10px;color:var(--text-main)}
+.prompt-meta{font-size:.85rem;color:var(--text-subtle)}
+
+/* tags */
+.prompt-tags{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.tag-chip{
+  padding:4px 10px;font-size:.85rem;font-weight:500;border-radius:999px;
+  background:linear-gradient(135deg,var(--accent-start),var(--accent-end));color:#fff;white-space:nowrap
+}
+/* nice roomy search bar under “Saved Prompts” */
+.prompt-search-input {
+  width: 100%;              /* stretch the full card width */
+  padding: 14px 20px;       /* ↑ 14 px tall padding = ~44 px total height  */
+  border: 2px solid #e1e8ed;
+  border-radius: 10px;
+  font-size: 1rem;          /* bump size if you like → 1.05rem, 1.1rem… */
+  background: rgba(255, 255, 255, 0.85);
+  color: inherit;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.prompt-search-input:focus {
+  outline: none;
+  border-color: var(--accent-start);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+  background: #fff;
+}
+/* ── Dark-mode input text ───────────────────────────── */
+:root[data-theme="dark"] .prompt-title-input,
+:root[data-theme="dark"] .prompt-textarea,
+:root[data-theme="dark"] .prompt-tags-input,
+:root[data-theme="dark"] .prompt-search-input {
+  background: rgba(35, 39, 49, 0.95); /* same surface */
+  border: 2px solid #4b5563;
+  color:  #fff;                     /* ← darker grey */
+  caret-color: #b84bfb;               /* keep accent   */
+}
+
+/* placeholders */
+:root[data-theme="dark"] .prompt-title-input::placeholder,
+:root[data-theme="dark"] .prompt-textarea::placeholder,
+:root[data-theme="dark"] .prompt-tags-input::placeholder,
+:root[data-theme="dark"] .prompt-search-input::placeholder {
+  color:  #fff;                     /* one step dimmer */
 }
