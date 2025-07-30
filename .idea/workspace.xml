@@ -21,6 +21,9 @@
       </list>
     </option>
   </component>
+  <component name="Git.Rebase.Settings">
+    <option name="NEW_BASE" value="origin/main" />
+  </component>
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
@@ -39,7 +42,7 @@
   <component name="GithubPullRequestsUISettings">{
   &quot;selectedUrlAndAccountId&quot;: {
     &quot;url&quot;: &quot;https://github.com/tomkramer1/PromptKeeper-Mac&quot;,
-    &quot;accountId&quot;: &quot;a3dad2c7-5923-4d36-aa67-eb90a4314b0d&quot;
+    &quot;accountId&quot;: &quot;70ae1a73-e77d-44a2-8102-4670d91614bf&quot;
   }
 }</component>
   <component name="HighlightingSettingsPerFile">
@@ -68,8 +71,8 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
     "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "git-widget-placeholder": "tmp",
-    "last_opened_file_path": "/Users/tomkramer/Documents/GitHub/PromptKeeper",
+    "git-widget-placeholder": "tmp-clean-slate",
+    "last_opened_file_path": "/Users/thomaskramer/Documents/GitHub/PromptKeeper-Mac",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -90,8 +93,7 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-f27c65a3e318-JavaScript-PY-251.23774.444" />
-        <option value="bundled-python-sdk-890ed5b35930-d9c5bdb153f4-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-251.23774.444" />
+        <option value="bundled-python-sdk-4c141bd692a7-e2d783800521-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-251.26927.90" />
       </set>
     </attachedChunks>
   </component>
@@ -288,7 +290,15 @@
       <option name="project" value="LOCAL" />
       <updated>1753748529492</updated>
     </task>
-    <option name="localTasksCounter" value="23" />
+    <task id="LOCAL-00023" summary="chore: working local full-stack setup (frontend + backend)">
+      <option name="closed" value="true" />
+      <created>1753811025183</created>
+      <option name="number" value="00023" />
+      <option name="presentableId" value="LOCAL-00023" />
+      <option name="project" value="LOCAL" />
+      <updated>1753811025183</updated>
+    </task>
+    <option name="localTasksCounter" value="24" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
