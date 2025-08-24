@@ -14,6 +14,8 @@
   --accent-shadow: rgba(102,126,234,0.30);
   --accent-shadow-h: rgba(102,126,234,0.40);
 }
+
+/* Fixed: removed stray <div> from here */
 .main-content {
   flex: 1;
   display: flex;
@@ -131,7 +133,7 @@ body{
 }
 
 .header-btn,
-.toolbar-btn{                /* same look for toolbar too */
+.toolbar-btn{
   background:rgba(102,126,234,.08);
   color:#667eea;
   border:2px solid #667eea;
@@ -150,13 +152,13 @@ body{
 .toolbar-btn:disabled{opacity:.5;cursor:not-allowed}
 
 /*──────────────────────────────────────────────────────────────
-  5.  MAIN COLUMN  (centred & wider)
+  5.  MAIN COLUMN
 ──────────────────────────────────────────────────────────────*/
 .main-content{
   flex:1;
   display:flex;
   flex-direction:column;
-  align-items:center;   /* centre children horizontally */
+  align-items:center;
   gap:30px;
 }
 
@@ -164,7 +166,7 @@ body{
 .prompt-input-section,
 .prompts-section{
   width:100%;
-  max-width:900px;       /* ← adjust width here */
+  max-width:900px;
   margin:0 auto;
   background:var(--card-bg);
   backdrop-filter:blur(10px);
@@ -270,13 +272,13 @@ body{
   padding:4px 10px;font-size:.85rem;font-weight:500;border-radius:999px;
   background:linear-gradient(135deg,var(--accent-start),var(--accent-end));color:#fff;white-space:nowrap
 }
-/* nice roomy search bar under “Saved Prompts” */
+
 .prompt-search-input {
-  width: 100%;              /* stretch the full card width */
-  padding: 14px 20px;       /* ↑ 14 px tall padding = ~44 px total height  */
+  width: 100%;
+  padding: 14px 20px;
   border: 2px solid #e1e8ed;
   border-radius: 10px;
-  font-size: 1rem;          /* bump size if you like → 1.05rem, 1.1rem… */
+  font-size: 1rem;
   background: rgba(255, 255, 255, 0.85);
   color: inherit;
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
@@ -288,21 +290,62 @@ body{
   box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
   background: #fff;
 }
-/* ── Dark-mode input text ───────────────────────────── */
+
 :root[data-theme="dark"] .prompt-title-input,
 :root[data-theme="dark"] .prompt-textarea,
 :root[data-theme="dark"] .prompt-tags-input,
 :root[data-theme="dark"] .prompt-search-input {
-  background: rgba(35, 39, 49, 0.95); /* same surface */
+  background: rgba(35, 39, 49, 0.95);
   border: 2px solid #4b5563;
-  color:  #fff;                     /* ← darker grey */
-  caret-color: #b84bfb;               /* keep accent   */
+  color:  #fff;
+  caret-color: #b84bfb;
 }
 
-/* placeholders */
 :root[data-theme="dark"] .prompt-title-input::placeholder,
 :root[data-theme="dark"] .prompt-textarea::placeholder,
 :root[data-theme="dark"] .prompt-tags-input::placeholder,
 :root[data-theme="dark"] .prompt-search-input::placeholder {
-  color:  #fff;                     /* one step dimmer */
+  color:  #fff;
+}
+
+.action-button.edit-button { color: var(--accent-start); }
+
+.cancel-edit-btn{
+  background: transparent;
+  border: 2px solid var(--status-err);
+  color: var(--status-err);
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+  margin-left: 12px;
+}
+.cancel-edit-btn:hover{
+  background: var(--status-err);
+  color:#fff;
+}
+
+.edit-prompt-section {
+  background: var(--card-bg);
+  backdrop-filter: blur(10px);
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--card-border);
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto 30px;
+}
+
+.edit-prompt-section .input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.edit-prompt-section .prompt-title-input,
+.edit-prompt-section .prompt-textarea,
+.edit-prompt-section .prompt-tags-input {
+  width: 100%;
 }

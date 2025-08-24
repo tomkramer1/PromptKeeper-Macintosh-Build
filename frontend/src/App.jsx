@@ -2,19 +2,25 @@
 import { useState, useEffect, useRef } from 'react';
 import './App.css';
 import ThemeToggle from './ThemeToggle';
-import Papa from 'papaparse';   // CSV helper
+import Papa from 'papaparse';          // CSV helper
 
+/* ------------------------------------------------------------ */
+/*                         React component                      */
+/* ------------------------------------------------------------ */
 function App() {
-  /* ── state ── */
-  const [prompts, setPrompts]         = useState([]);
-  const [newTitle, setNewTitle]       = useState('');
-  const [newPrompt, setNewPrompt]     = useState('');
-  const [newTags, setNewTags]         = useState('');
-  const [isLoading, setIsLoading]     = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const fileInputRef                  = useRef(null);
+  /* ─── state ─── */
+  const [prompts,   setPrompts]   = useState([]);
+  const [newTitle,  setNewTitle]  = useState('');
+  const [newPrompt, setNewPrompt] = useState('');
+  const [newTags,   setNewTags]   = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  /* ── load saved prompts once ── */
+  const [editingId, setEditingId]  = useState(null);    // ← null = create mode
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const fileInputRef = useRef(null);
+
+  /* ─── bootstrap ─── */
   useEffect(() => {
     const saved = localStorage.getItem('promptkeeper-prompts');
     if (saved) setPrompts(JSON.parse(saved));
@@ -23,7 +29,16 @@ function App() {
   const savePrompts = (list) =>
     localStorage.setItem('promptkeeper-prompts', JSON.stringify(list));
 
-  /* ---------- EXPORT ---------- */
+  /* ========== helpers ========== */
+  /** bump “vX” suffix (Report → Report v2, Report v2 → Report v3, …) */
+  function bumpVersion(title) {
+    const m = title.match(/^(.*?)(?:\s+v(\d+))?$/i);
+    const base = (m?.[1] || title).trim();
+    const next = (parseInt(m?.[2] ?? '1', 10) + 1).toString();
+    return `${base} v${next}`;
+  }
+
+  /* ----------  EXPORT  ---------- */
   const handleExport = () => {
     const rows = prompts.map(({ title, content, tags }) => ({
       title,
@@ -42,7 +57,7 @@ function App() {
     URL.revokeObjectURL(url);
   };
 
-  /* ---------- IMPORT ---------- */
+  /* ----------  IMPORT  ---------- */
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -51,20 +66,19 @@ function App() {
     reader.onload = () => {
       try {
         let imported;
-
         if (file.name.toLowerCase().endsWith('.csv')) {
           const { data } = Papa.parse(reader.result, {
             header: true,
             skipEmptyLines: true,
           });
           imported = data.map((row) => ({
-            id: Date.now() + Math.random(),
-            title: row.title || 'Untitled Prompt',
-            content: row.content || '',
-            tags: (row.tags ?? '')
-              .split(',')
-              .map((t) => t.trim())
-              .filter(Boolean),
+            id:         Date.now() + Math.random(),
+            title:      row.title   || 'Untitled Prompt',
+            content:    row.content || '',
+            tags:       (row.tags ?? '')
+                          .split(',')
+                          .map((t) => t.trim())
+                          .filter(Boolean),
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           }));
@@ -75,50 +89,74 @@ function App() {
         if (Array.isArray(imported)) {
           setPrompts(imported);
           savePrompts(imported);
-          setSearchQuery('');            // clear any active search
         } else {
-          alert('Invalid file format – expected CSV or JSON.');
+          alert('Invalid file format – expected CSV or JSON array.');
         }
       } catch {
         alert('Failed to parse the selected file.');
       }
     };
-
     reader.readAsText(file);
     e.target.value = '';
   };
 
-  /* ---------- add / delete ---------- */
+  /* ----------  ADD / SAVE  ---------- */
   const addPrompt = () => {
     if (!newPrompt.trim()) return;
     setIsLoading(true);
 
-    const prompt = {
-      id:         Date.now(),
-      title:      newTitle.trim() || 'Untitled Prompt',
-      content:    newPrompt.trim(),
-      tags:       newTags.split(',').map((t) => t.trim()).filter(Boolean),
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
+    let updated;
 
-    const updated = [prompt, ...prompts];
+    if (editingId) {
+      /* ---- SAVE edits ---- */
+      updated = prompts.map((p) =>
+        p.id === editingId
+          ? {
+              ...p,
+              title: bumpVersion(newTitle.trim() || p.title),
+              content: newPrompt.trim(),
+              tags: newTags.split(',').map((t) => t.trim()).filter(Boolean),
+              updated_at: new Date().toISOString(),
+            }
+          : p
+      );
+    } else {
+      /* ---- CREATE new prompt ---- */
+      const prompt = {
+        id:         Date.now(),
+        title:      newTitle.trim() || 'Untitled Prompt',
+        content:    newPrompt.trim(),
+        tags:       newTags.split(',').map((t) => t.trim()).filter(Boolean),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      updated = [prompt, ...prompts];
+    }
+
     setPrompts(updated);
     savePrompts(updated);
 
+    // reset form
     setNewTitle('');
     setNewPrompt('');
     setNewTags('');
+    setEditingId(null);
     setIsLoading(false);
   };
 
+  /* ----------  DELETE  ---------- */
   const deletePrompt = (id) => {
     const updated = prompts.filter((p) => p.id !== id);
     setPrompts(updated);
     savePrompts(updated);
   };
 
-  /* ---------- filtering ---------- */
+  /* ----------  COPY  ---------- */
+  const copyToClipboard = async (text) => {
+    try { await navigator.clipboard.writeText(text); } catch {}
+  };
+
+  /* ----------  FILTER  ---------- */
   const filteredPrompts = prompts.filter(({ title, content, tags }) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
@@ -129,18 +167,12 @@ function App() {
     );
   });
 
-  const copyToClipboard = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (err) {
-      console.error('Copy failed:', err);
-    }
-  };
-
-  /* ---------- UI ---------- */
+  /* ------------------------------------------------------------ */
+  /*                          render                              */
+  /* ------------------------------------------------------------ */
   return (
     <div className="App">
-      {/* ───── header ───── */}
+      {/* ---------- Header ---------- */}
       <header className="app-header">
         <div className="header-content">
           <h1>🔖 PromptKeeper</h1>
@@ -149,28 +181,23 @@ function App() {
         <ThemeToggle />
       </header>
 
-      {/* ───── main ───── */}
+      {/* ---------- Main ---------- */}
       <main className="main-content">
-        {/* add prompt */}
+        {/* --- New / Edit prompt form --- */}
         <div className="prompt-input-section">
-          <h2>✨ Add New Prompt</h2>
+          <h2>✨ {editingId ? 'Edit Prompt' : 'Add New Prompt'}</h2>
 
-          {/* import / export buttons */}
+          {/* Import / Export */}
           <div className="prompt-toolbar">
-            <button
-              className="toolbar-btn"
-              onClick={() => fileInputRef.current?.click()}
-            >
+            <button className="toolbar-btn"
+                    onClick={() => fileInputRef.current?.click()}>
               📥 Import
             </button>
-            <button
-              className="toolbar-btn"
-              onClick={handleExport}
-              disabled={prompts.length === 0}
-            >
+            <button className="toolbar-btn"
+                    onClick={handleExport}
+                    disabled={prompts.length === 0}>
               📤 Export
             </button>
-
             <input
               type="file"
               accept=".json,application/json,.csv,text/csv"
@@ -180,7 +207,7 @@ function App() {
             />
           </div>
 
-          {/* inputs */}
+          {/* Inputs */}
           <div className="input-group">
             <input
               value={newTitle}
@@ -204,17 +231,34 @@ You are a helpful AI assistant. Please help me write a professional email to…`
               placeholder="Tags (comma-separated)"
               className="prompt-tags-input"
             />
-            <button
-              onClick={addPrompt}
-              className="add-button"
-              disabled={!newPrompt.trim() || isLoading}
-            >
-              {isLoading ? '⏳ Adding…' : '➕ Add Prompt'}
-            </button>
+
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <button
+                onClick={addPrompt}
+                className="add-button"
+                disabled={!newPrompt.trim() || isLoading}
+              >
+                {editingId
+                  ? (isLoading ? '⏳ Saving…' : '💾 Save Changes')
+                  : (isLoading ? '⏳ Adding…' : '➕ Add Prompt')}
+              </button>
+
+              {editingId && (
+                <button
+                  className="cancel-edit-btn"
+                  onClick={() => {
+                    setEditingId(null);
+                    setNewTitle(''); setNewPrompt(''); setNewTags('');
+                  }}
+                >
+                  ✖️ Cancel
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* saved prompts */}
+        {/* --- Saved prompts list --- */}
         <div className="prompts-section">
           <div className="section-header">
             <h2>📚 Saved Prompts</h2>
@@ -223,27 +267,24 @@ You are a helpful AI assistant. Please help me write a professional email to…`
             </span>
           </div>
 
-          {/* search bar */}
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="🔍 Search prompts by title, text, or tag…"
-            className="prompt-search-input"
-          />
+          {/* Search */}
+          <div className="prompt-search">
+            <input
+              type="text"
+              value={searchQuery}
+              placeholder="🔍 Search prompts by text or tag…"
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="prompt-search-input"
+            />
+          </div>
 
+          {/* List */}
           <div className="prompts-list">
             {filteredPrompts.length === 0 ? (
               <div className="no-prompts">
                 <div className="no-prompts-icon">📝</div>
-                <h3>
-                  {searchQuery ? 'No prompts match your search' : 'No prompts saved yet'}
-                </h3>
-                <p>
-                  {searchQuery
-                    ? 'Try a different keyword or clear the search box.'
-                    : 'Add your first prompt above to get started!'}
-                </p>
+                <h3>No prompts saved yet</h3>
+                <p>Add your first prompt above to get started!</p>
               </div>
             ) : (
               filteredPrompts.map((prompt) => (
@@ -254,15 +295,28 @@ You are a helpful AI assistant. Please help me write a professional email to…`
                       <button
                         onClick={() => copyToClipboard(prompt.content)}
                         className="action-button copy-button"
-                        title="Copy to clipboard"
-                      >
+                        title="Copy to clipboard">
                         📋
                       </button>
+
+                      {/* EDIT */}
+                      <button
+                        onClick={() => {
+                          setNewTitle(prompt.title.replace(/\s+v\d+$/i, ''));
+                          setNewPrompt(prompt.content);
+                          setNewTags(prompt.tags.join(', '));
+                          setEditingId(prompt.id);
+                        }}
+                        className="action-button edit-button"
+                        title="Edit prompt">
+                        ✏️
+                      </button>
+
+                      {/* DELETE */}
                       <button
                         onClick={() => deletePrompt(prompt.id)}
                         className="action-button delete-button"
-                        title="Delete prompt"
-                      >
+                        title="Delete prompt">
                         🗑️
                       </button>
                     </div>
@@ -273,18 +327,14 @@ You are a helpful AI assistant. Please help me write a professional email to…`
                   {prompt.tags?.length > 0 && (
                     <div className="prompt-tags">
                       {prompt.tags.map((tag) => (
-                        <span key={tag} className="tag-chip">
-                          {tag}
-                        </span>
+                        <span key={tag} className="tag-chip">{tag}</span>
                       ))}
                     </div>
                   )}
 
                   <div className="prompt-meta">
                     Created:&nbsp;
-                    {prompt.created_at
-                      ? new Date(prompt.created_at).toLocaleString()
-                      : 'Unknown'}
+                    {new Date(prompt.created_at).toLocaleString()}
                   </div>
                 </div>
               ))
