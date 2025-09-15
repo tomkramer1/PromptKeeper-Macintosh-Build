@@ -1,6 +1,6 @@
 {
-  "name": "promptkeeper-monorepo",
-  "version": "0.0.1",
+  "name": "promptkeeper-pro",
+  "version": "1.0.0-pro",
   "private": true,
   "type": "commonjs",
   "main": "electron/main.js",
@@ -19,14 +19,14 @@
     "@electron/rebuild": "3.6.1",
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "30.5.1",
+    "electron": "^38.1.0",
     "electron-builder": "26.0.12",
     "json5": "^2.2.3",
     "wait-on": "^7.2.0"
   },
   "build": {
     "appId": "com.promptkeeper.mac",
-    "productName": "PromptKeeper",
+    "productName": "PromptKeeper Pro",
     "copyright": "© 2025 Tom Kramer",
     "files": [
       "frontend/dist/**",
@@ -60,15 +60,22 @@
           "arch": [
             "universal"
           ]
-        },
-        {
-          "target": "mas"
         }
       ],
       "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.inherit.plist",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "notarize": false
+    },
+    "mas": {
+      "type": "distribution",
+      "provisioningProfile": "build/PromptKeeper_MAS.provisionprofile",
       "entitlements": "build/entitlements.mas.plist",
       "entitlementsInherit": "build/entitlements.mas.inherit.plist",
-      "provisioningProfile": "build/PromptKeeper_MAS.provisionprofile"
+      "hardenedRuntime": false,
+      "artifactName": "${productName}-mas-${arch}.pkg"
     },
     "win": {
       "icon": "assets/PromptKeeperAppIconLight.ico",
