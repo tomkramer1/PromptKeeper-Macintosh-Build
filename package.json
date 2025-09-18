@@ -1,42 +1,88 @@
 {
-  "name": "promptkeeper",
-  "version": "0.0.1",
+  "name": "promptkeeper-monorepo",
+  "version": "1.0.2",
+  "description": "PromptKeeper helps you store, tag, version, and organize AI prompts.",
+  "author": "Kramer Insights LLC",
   "private": true,
+  "type": "commonjs",
+  "main": "electron/main.js",
   "workspaces": [
     "frontend"
   ],
-  "main": "electron/main.js",
   "scripts": {
     "dev": "concurrently \"npm --workspace frontend run dev\" \"cross-env ELECTRON_DISABLE_SECURITY_WARNINGS=1 wait-on http://localhost:5173 && electron .\"",
-    "electron": "electron .",
-    "pack": "electron-builder --dir",
-    "dist": "electron-builder"
-  },
-  "build": {
-    "appId": "com.promptkeeper.app",
-    "productName": "PromptKeeper",
-    "files": [
-      "electron/**/*",
-      "frontend/dist/**/*",
-      "backend/**/*"
-    ],
-    "directories": {
-      "buildResources": "resources",
-      "output": "release"
-    },
-    "asar": true,
-    "extraMetadata": {
-      "main": "electron/main.js"
-    }
+    "build:web": "npm --workspace frontend run build",
+    "dist:mac": "npm run build:web && electron-builder --mac --publish never",
+    "dist:win": "npm run build:web && electron-builder --win nsis --publish never",
+    "dist:all": "npm run build:web && electron-builder --mac --win nsis --publish never",
+    "dist": "npm run dist:mac"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "^30.2.5",
+    "electron": "^32.2.0",
     "electron-builder": "^26.0.12",
-    "wait-on": "^7.1.0"
+    "wait-on": "^7.2.0"
   },
-  "dependencies": {
-    "papaparse": "^5.5.3"
+  "build": {
+    "appId": "com.promptkeeper.mac",
+    "productName": "PromptKeeper",
+    "copyright": "© 2025 Tom Kramer",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "frontend/dist/**",
+      "electron/**",
+      "backend/**",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "backend", "to": "backend" },
+      { "from": "assets", "to": "assets" }
+    ],
+    "asar": true,
+    "mac": {
+      "icon": "assets/PromptKeeperAppIconLight.icns",
+      "category": "public.app-category.productivity",
+      "target": [
+        { "target": "dmg", "arch": ["universal"] },
+        { "target": "zip", "arch": ["universal"] },
+        { "target": "mas", "arch": ["universal"] }
+      ],
+      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.inherit.plist",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "identity": "Thomas Kramer (3JCDL262L6)"
+    },
+    "mas": {
+      "type": "distribution",
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "hardenedRuntime": false,
+      "identity": null,
+      "artifactName": "${productName}-mas-${arch}.pkg"
+    },
+    "win": {
+      "icon": "assets/PromptKeeperAppIconLight.ico",
+      "executableName": "PromptKeeperApp",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "artifactName": "${productName}-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PromptKeeper",
+      "license": "LICENSE.txt",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }
