@@ -1,8 +1,8 @@
 {
   "name": "promptkeeper-monorepo",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "PromptKeeper helps you store, tag, version, and organize AI prompts.",
-  "author": "Kramer Insights LLC",
+  "author": "tk & Company LLC",
   "private": true,
   "type": "commonjs",
   "main": "electron/main.js",
@@ -13,7 +13,8 @@
     "dev": "concurrently \"npm --workspace frontend run dev\" \"cross-env ELECTRON_DISABLE_SECURITY_WARNINGS=1 wait-on http://localhost:5173 && electron .\"",
     "build:web": "npm --workspace frontend run build",
     "dist:mac": "npm run build:web && electron-builder --mac --publish never",
-    "dist:win": "npm run build:web && electron-builder --win nsis --publish never",
+    "dist:mas": "npm run build:web && electron-builder --mac mas --publish never",
+    "dist:win": "npm run build:web && electron-builder --win nsis --x64 --publish never",
     "dist:all": "npm run build:web && electron-builder --mac --win nsis --publish never",
     "dist": "npm run dist:mac"
   },
@@ -39,38 +40,74 @@
       "package.json"
     ],
     "extraResources": [
-      { "from": "backend", "to": "backend" },
-      { "from": "assets", "to": "assets" }
+      {
+        "from": "backend",
+        "to": "backend"
+      },
+      {
+        "from": "assets",
+        "to": "assets"
+      }
     ],
     "asar": true,
     "mac": {
-      "icon": "assets/PromptKeeperAppIconLight.icns",
+      "icon": "assets/icon.icns",
       "category": "public.app-category.productivity",
       "target": [
-        { "target": "dmg", "arch": ["universal"] },
-        { "target": "zip", "arch": ["universal"] },
-        { "target": "mas", "arch": ["universal"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
       ],
       "artifactName": "${productName}-${version}-${arch}.${ext}",
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.inherit.plist",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
-      "identity": "Thomas Kramer (3JCDL262L6)"
+      "notarize": false
     },
     "mas": {
       "type": "distribution",
+      "identity": "Thomas Kramer (3JCDL262L6)",
+      "provisioningProfile": "build/PromptKeeper_MAS.provisionprofile",
+      "target": [
+        {
+          "target": "mas",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "entitlements": "build/entitlements.mas.plist",
       "entitlementsInherit": "build/entitlements.mas.inherit.plist",
       "hardenedRuntime": false,
-      "identity": null,
-      "artifactName": "${productName}-mas-${arch}.pkg"
+      "artifactName": "${productName}-${version}-mas.pkg",
+      "category": "public.app-category.productivity"
     },
     "win": {
       "icon": "assets/PromptKeeperAppIconLight.ico",
-      "executableName": "PromptKeeperApp",
+      "executableName": "PromptKeeper",
+      "signingHashAlgorithms": ["sha256"],
+      "signtoolOptions": {
+        "timestampServer": "http://timestamp.digicert.com",
+        "timestampRfc3161": true,
+        "digestAlgorithm": "sha256"
+      },
       "target": [
-        { "target": "nsis", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "artifactName": "${productName}-${version}-Setup.${ext}"
     },
