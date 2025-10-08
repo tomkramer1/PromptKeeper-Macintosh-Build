@@ -19,13 +19,21 @@ def write_prompts_to_csv(prompts):
     # ✍️ Write to CSV
     with open(file_path, mode='w', newline='', encoding='utf-8') as file:
         writer = csv.writer(file)
-        writer.writerow(["id", "user", "title", "content", "created_at"])
+        writer.writerow(["id", "title", "content", "tags", "version", "created_at"])
         for p in prompts:
+            # Handle tags properly - convert list to comma-separated string
+            tags = getattr(p, 'tags', [])
+            if isinstance(tags, list):
+                tags_str = ", ".join(tags)
+            else:
+                tags_str = str(tags) if tags else ""
+            
             writer.writerow([
                 getattr(p, 'id', ''),
-                getattr(p, 'user', ''),
                 getattr(p, 'title', ''),
                 getattr(p, 'content', ''),
+                tags_str,
+                getattr(p, 'version', 1),
                 getattr(p, 'created_at', '')
             ])
 

@@ -37,6 +37,8 @@ function App() {
     autoSync: false
   });
   const [modal, setModal] = useState({ show: false, title: '', message: '', type: 'info' });
+  const [showFirstRunSetup, setShowFirstRunSetup] = useState(false);
+  const [storageSetupPending, setStorageSetupPending] = useState(false);
 
   const fileInputRef = useRef(null);
 
@@ -46,50 +48,86 @@ function App() {
       // Check if we're in Electron and have file system access
       if (window.electronAPI?.fs) {
         try {
-          // Check if there's a connected storage location
+          // Initialize the file system manager
+          const initResult = await window.electronAPI.fs.initialize();
+          console.log('File system initialization:', initResult);
+          
+          // Check storage info after initialization
           const storageInfo = await window.electronAPI.fs.getStorageInfo();
-          if (storageInfo.type === 'file' && storageInfo.location) {
-            // Load from file storage
+          console.log('Storage info:', storageInfo);
+          
+          if (storageInfo.isConfigured && storageInfo.location) {
+            // Load from configured file storage
             await loadPromptsFromStorage();
             
             // Set cloud storage state
             setCloudStorage({
               connected: true,
-              provider: storageInfo.isCloudStorage ? 'Connected Storage' : 'Local Folder',
+              provider: storageInfo.isCloudStorage ? 'Cloud Storage' : 'Local Default',
               lastSync: new Date().toISOString(),
               autoSync: true,
               path: storageInfo.location
             });
+            
+            // Check if we need to migrate localStorage data
+            const localStoragePrompts = localStorage.getItem('promptkeeper-prompts');
+            const localStorageActivity = localStorage.getItem('promptkeeper-activity');
+            
+            if ((localStoragePrompts && JSON.parse(localStoragePrompts).length > 0) ||
+                (localStorageActivity && JSON.parse(localStorageActivity).length > 0)) {
+              // Migrate existing localStorage data
+              const migrationData = {
+                prompts: localStoragePrompts ? JSON.parse(localStoragePrompts) : [],
+                activity: localStorageActivity ? JSON.parse(localStorageActivity) : []
+              };
+              
+              try {
+                const migrationResult = await window.electronAPI.fs.migrateFromLocalStorage(migrationData);
+                if (migrationResult.success) {
+                  console.log('Successfully migrated localStorage data:', migrationResult.message);
+                  // Clear localStorage after successful migration
+                  localStorage.removeItem('promptkeeper-prompts');
+                  localStorage.removeItem('promptkeeper-activity');
+                  // Reload from file storage to get migrated data
+                  await loadPromptsFromStorage();
+                }
+              } catch (error) {
+                console.error('Failed to migrate localStorage data:', error);
+              }
+            }
+            
             return;
+          } else if (initResult.isFirstRun) {
+            // Show first-run setup dialog
+            setShowFirstRunSetup(true);
+            setStorageSetupPending(true);
           }
         } catch (error) {
           console.error('Failed to initialize file storage:', error);
+          // Fall back to localStorage if file system fails
         }
       }
       
-      // Fall back to localStorage
+      // Fall back to localStorage (browser mode or file system unavailable)
+      await loadFromLocalStorage();
+    };
+    
+    const loadFromLocalStorage = async () => {
       const saved = localStorage.getItem('promptkeeper-prompts');
       if (saved) {
         const parsedPrompts = JSON.parse(saved);
-        // Migrate old prompts to include isFavorite field
         const migratedPrompts = parsedPrompts.map(prompt => ({
           ...prompt,
           isFavorite: prompt.isFavorite ?? false
         }));
         setPrompts(migratedPrompts);
-        // Save migrated data back to localStorage
-        if (migratedPrompts.some(p => p.isFavorite === undefined)) {
-          localStorage.setItem('promptkeeper-prompts', JSON.stringify(migratedPrompts));
-        }
       }
       
-      // Load recent activity
       const savedActivity = localStorage.getItem('promptkeeper-activity');
       if (savedActivity) {
         setRecentActivity(JSON.parse(savedActivity));
       }
       
-      // Load collections
       const savedCollections = localStorage.getItem('promptkeeper-collections');
       if (savedCollections) {
         setCollections(JSON.parse(savedCollections));
@@ -114,7 +152,16 @@ function App() {
         }));
       } catch (error) {
         console.error('Failed to sync to storage:', error);
+        // Show a warning if file storage fails but continue with localStorage
+        showModal(
+          'Storage Sync Failed', 
+          'Your prompts are saved locally but failed to sync to file storage. Please check your storage location in Settings.', 
+          'warning'
+        );
       }
+    } else if (window.electronAPI?.fs && !storageSetupPending) {
+      // Running in Electron but no file storage configured - warn user
+      console.warn('No file storage configured, only saving to localStorage');
     }
   };
     
@@ -217,6 +264,51 @@ function App() {
       console.error('Failed to save to storage:', error);
       return { success: false, error: error.message };
     }
+  };
+  
+  /* ---------- FIRST RUN SETUP ---------- */
+  
+  const handleFirstRunSetup = async (choice) => {
+    try {
+      if (choice === 'useDefault') {
+        // Use the default storage that was already set up
+        const storageInfo = await window.electronAPI.fs.getStorageInfo();
+        
+        setCloudStorage({
+          connected: true,
+          provider: 'Local Default',
+          lastSync: new Date().toISOString(),
+          autoSync: true,
+          path: storageInfo.location
+        });
+        
+        addActivity('initialized', 'Started with default local storage', null);
+        
+        showModal(
+          'Welcome to PromptKeeper Pro!', 
+          `Your prompts will be saved to:\n${storageInfo.location}\n\n💾 Local Storage\n\nYou can change this location anytime in Settings.`,
+          'success'
+        );
+      } else if (choice === 'selectCustom') {
+        // Let user select custom location
+        await setPromptDestination();
+      }
+      
+      setShowFirstRunSetup(false);
+      setStorageSetupPending(false);
+      
+      // Load any existing data after setup
+      await loadPromptsFromStorage();
+    } catch (error) {
+      console.error('First run setup failed:', error);
+      showModal('Setup Error', `Failed to complete setup: ${error.message}`, 'error');
+    }
+  };
+  
+  const skipFirstRunSetup = () => {
+    setShowFirstRunSetup(false);
+    setStorageSetupPending(false);
+    // Continue with localStorage mode
   };
   
   const syncToCloud = async () => {
@@ -585,6 +677,21 @@ function App() {
           ⚙️ Settings
         </button>
       </nav>
+      
+      {/* Storage Warning Banner */}
+      {window.electronAPI?.fs && !cloudStorage.connected && !storageSetupPending && !showFirstRunSetup && (
+        <div className="storage-warning-banner">
+          <div className="warning-content">
+            <span className="warning-icon">⚠️</span>
+            <span className="warning-text">
+              Your prompts are only stored in browser memory. 
+              <button className="warning-link" onClick={() => setCurrentView('settings')}>
+                Set up file storage
+              </button> to keep them safe.
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* ---------- Main ---------- */}
       <main className="main-content">
@@ -1285,6 +1392,61 @@ You are a helpful AI assistant. Please help me write a professional email to…`
               <button className="modal-btn" onClick={hideModal}>
                 OK
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* First-Run Setup Modal */}
+      {showFirstRunSetup && (
+        <div className="modal-overlay first-run-modal">
+          <div className="modal-content first-run-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header welcome">
+              <div className="modal-icon">🎉</div>
+              <h3>Welcome to PromptKeeper Pro!</h3>
+            </div>
+            <div className="modal-body">
+              <p>Let's set up where to save your prompts. This ensures your prompts are safely stored and accessible.</p>
+              
+              <div className="first-run-options">
+                <div className="setup-option">
+                  <div className="option-icon">💾</div>
+                  <div className="option-content">
+                    <h4>Use Default Location</h4>
+                    <p>Save prompts to Documents/PromptKeeper (recommended for most users)</p>
+                  </div>
+                  <button 
+                    className="option-btn primary"
+                    onClick={() => handleFirstRunSetup('useDefault')}
+                  >
+                    Use Default
+                  </button>
+                </div>
+                
+                <div className="setup-option">
+                  <div className="option-icon">📁</div>
+                  <div className="option-content">
+                    <h4>Choose Custom Location</h4>
+                    <p>Select any folder, including cloud storage (OneDrive, Google Drive, etc.)</p>
+                  </div>
+                  <button 
+                    className="option-btn secondary"
+                    onClick={() => handleFirstRunSetup('selectCustom')}
+                  >
+                    Choose Location
+                  </button>
+                </div>
+              </div>
+              
+              <div className="first-run-skip">
+                <p><small>You can always change this later in Settings.</small></p>
+                <button 
+                  className="skip-btn"
+                  onClick={skipFirstRunSetup}
+                >
+                  Skip Setup (Use Browser Storage)
+                </button>
+              </div>
             </div>
           </div>
         </div>

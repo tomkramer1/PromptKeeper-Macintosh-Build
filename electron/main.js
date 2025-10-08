@@ -48,7 +48,7 @@ function createWindow() {
   console.log("Icon exists:", fs.existsSync(iconPath));
 
   const win = new BrowserWindow({
-    width: 1000,
+    width: 1050,
     height: 800,
     title: "PromptKeeper Pro",
     // Temporarily disable icon to prevent startup issues
@@ -123,7 +123,17 @@ function createWindow() {
 }
 
 /* ─ app life-cycle ───────────────────────────────────────── */
-app.whenReady().then(createWindow);
+app.whenReady().then(async () => {
+  // Initialize file system manager
+  try {
+    const initResult = await fileSystemManager.initialize();
+    console.log('FileSystemManager initialized:', initResult);
+  } catch (error) {
+    console.error('Failed to initialize FileSystemManager:', error);
+  }
+  
+  createWindow();
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
@@ -165,4 +175,16 @@ ipcMain.handle('fs:loadActivity', async () => {
 
 ipcMain.handle('fs:getStorageInfo', async () => {
   return fileSystemManager.getStorageInfo();
+});
+
+ipcMain.handle('fs:initialize', async () => {
+  return await fileSystemManager.initialize();
+});
+
+ipcMain.handle('fs:migrateFromLocalStorage', async (event, localStorageData) => {
+  return await fileSystemManager.migrateFromLocalStorage(localStorageData);
+});
+
+ipcMain.handle('fs:setupDefaultStorage', async () => {
+  return await fileSystemManager.setupDefaultStorage();
 });

@@ -2,22 +2,22 @@
 
 from fastapi import HTTPException
 from typing import List, Optional
-from .utils.versioning import get_next_version
+from utils.versioning import get_next_version
 from datetime import datetime
 from sqlalchemy.orm import Session
-from . import models, schemas
+import models, schemas
 from sqlalchemy import func
 
 # backend/crud.py
-def _normalise_tags(raw: Optional[schemas.TagsType]) -> Optional[str]:
+def _normalise_tags(raw: Optional[schemas.TagsType]) -> List[str]:
     """
     Accept either  • None
                    • "tag1, tag2"
                    • ["tag1", "tag2"]
-    ➜ return a *comma-separated* string with at most 5 trimmed, unique tags
+    ➜ return a list of unique, trimmed tags (max 5)
     """
     if raw is None:
-        return None
+        return []
 
     # convert to list[str] first
     if isinstance(raw, str):
@@ -35,7 +35,7 @@ def _normalise_tags(raw: Optional[schemas.TagsType]) -> Optional[str]:
         if len(cleaned) == 5:
             break
 
-    return ",".join(cleaned) if cleaned else None
+    return cleaned
 
 
 def create_prompt(db: Session, prompt: schemas.PromptCreate) -> models.Prompt:
@@ -66,12 +66,6 @@ def get_prompts(db: Session, skip=0, limit=100):
           .limit(limit)
           .all()
     )
-
-    # --- NEW: coerce legacy list → comma-string --------------------
-    for r in rows:
-        if isinstance(r.tags, list):
-            r.tags = ", ".join(r.tags)          # or "" for empty list
-    # ----------------------------------------------------------------
     return rows
 
 

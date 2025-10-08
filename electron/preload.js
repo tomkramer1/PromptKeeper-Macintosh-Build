@@ -17,7 +17,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     loadPrompts: () => ipcRenderer.invoke('fs:loadPrompts'),
     saveActivity: (activities) => ipcRenderer.invoke('fs:saveActivity', activities),
     loadActivity: () => ipcRenderer.invoke('fs:loadActivity'),
-    getStorageInfo: () => ipcRenderer.invoke('fs:getStorageInfo')
+    getStorageInfo: () => ipcRenderer.invoke('fs:getStorageInfo'),
+    initialize: () => ipcRenderer.invoke('fs:initialize'),
+    migrateFromLocalStorage: (data) => ipcRenderer.invoke('fs:migrateFromLocalStorage', data),
+    setupDefaultStorage: () => ipcRenderer.invoke('fs:setupDefaultStorage')
   }
 });
 

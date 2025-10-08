@@ -14,6 +14,7 @@ class PromptBase(BaseModel):
     title:   str
     content: str
     tags:    TagsType = None                    # accept str • list • None
+    is_favorite: bool = False
 
 
 class PromptCreate(PromptBase):
@@ -26,6 +27,7 @@ class PromptUpdate(BaseModel):
     title:   Optional[str] = None
     content: Optional[str] = None
     tags:    TagsType     = None
+    is_favorite: Optional[bool] = None
 
 
 class Prompt(PromptBase):
@@ -39,5 +41,6 @@ class Prompt(PromptBase):
     version:    int
     parent_id:  Optional[int] = None
     created_at: datetime
+    is_favorite: bool = False
 
     model_config = ConfigDict(from_attributes=True)

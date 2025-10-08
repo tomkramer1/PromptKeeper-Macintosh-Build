@@ -8,6 +8,62 @@ class FileSystemManager {
   constructor() {
     this.currentStorageLocation = null;
     this.storageType = 'localStorage'; // 'localStorage' | 'file'
+    this.isFirstRun = false;
+  }
+
+  // Initialize storage - set up default if none exists
+  async initialize() {
+    try {
+      // Check if we have any existing configuration
+      const hasExistingData = await this.checkForExistingData();
+      
+      if (!hasExistingData) {
+        this.isFirstRun = true;
+        // Set up default local storage in Documents/PromptKeeper
+        await this.setupDefaultStorage();
+      }
+      
+      return { success: true, isFirstRun: this.isFirstRun };
+    } catch (error) {
+      console.error('Failed to initialize storage:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Check if user has any existing prompts in localStorage or file storage
+  async checkForExistingData() {
+    // This will be called by the main process to check for existing localStorage data
+    // For now, we assume no existing data if no storage location is set
+    return this.currentStorageLocation !== null;
+  }
+
+  // Set up default storage in Documents/PromptKeeper
+  async setupDefaultStorage() {
+    try {
+      const homeDir = os.homedir();
+      const defaultPath = path.join(homeDir, 'Documents', 'PromptKeeper');
+      
+      // Create the directory if it doesn't exist
+      try {
+        await fs.access(defaultPath);
+      } catch (error) {
+        await fs.mkdir(defaultPath, { recursive: true });
+      }
+      
+      this.currentStorageLocation = defaultPath;
+      this.storageType = 'file';
+      
+      return {
+        success: true,
+        path: defaultPath,
+        provider: 'Local Default',
+        displayPath: defaultPath,
+        isDefault: true
+      };
+    } catch (error) {
+      console.error('Failed to setup default storage:', error);
+      throw error;
+    }
   }
 
   // Detect common cloud storage folders on macOS
@@ -235,18 +291,49 @@ class FileSystemManager {
     }
   }
 
+  // Migrate data from localStorage to file storage
+  async migrateFromLocalStorage(localStorageData) {
+    if (!this.currentStorageLocation || this.storageType !== 'file') {
+      return { success: false, error: 'No file storage location set' };
+    }
+
+    try {
+      // Save prompts if they exist
+      if (localStorageData.prompts && localStorageData.prompts.length > 0) {
+        await this.savePrompts(localStorageData.prompts);
+      }
+      
+      // Save activity if it exists
+      if (localStorageData.activity && localStorageData.activity.length > 0) {
+        await this.saveActivity(localStorageData.activity);
+      }
+      
+      return { 
+        success: true, 
+        message: `Migrated ${localStorageData.prompts?.length || 0} prompts and ${localStorageData.activity?.length || 0} activities to file storage`
+      };
+    } catch (error) {
+      console.error('Failed to migrate from localStorage:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
   // Get current storage info
   getStorageInfo() {
+    const isCloudStorage = this.currentStorageLocation && (
+      this.currentStorageLocation.includes('OneDrive') ||
+      this.currentStorageLocation.includes('Google Drive') ||
+      this.currentStorageLocation.includes('Dropbox') ||
+      this.currentStorageLocation.includes('CloudDocs') ||
+      this.currentStorageLocation.includes('iCloud')
+    );
+    
     return {
       type: this.storageType,
       location: this.currentStorageLocation,
-      isCloudStorage: this.currentStorageLocation && (
-        this.currentStorageLocation.includes('OneDrive') ||
-        this.currentStorageLocation.includes('Google Drive') ||
-        this.currentStorageLocation.includes('Dropbox') ||
-        this.currentStorageLocation.includes('CloudDocs') ||
-        this.currentStorageLocation.includes('iCloud')
-      )
+      isCloudStorage,
+      isConfigured: this.currentStorageLocation !== null,
+      isFirstRun: this.isFirstRun
     };
   }
 }

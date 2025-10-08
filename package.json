@@ -1,6 +1,6 @@
 {
-  "name": "promptkeeper-pro",
-  "version": "1.0.0-pro",
+  "name": "promptkeeper pro",
+  "version": "1.0.0",
   "private": true,
   "type": "commonjs",
   "main": "electron/main.js",
@@ -11,6 +11,7 @@
     "dev": "concurrently \"npm --workspace frontend run dev\" \"cross-env ELECTRON_DISABLE_SECURITY_WARNINGS=1 wait-on http://localhost:5173 && electron .\"",
     "build:web": "npm --workspace frontend run build",
     "dist:mac": "npm run build:web && electron-builder --mac --publish never",
+    "dist:mas": "npm run build:web && electron-builder --mac mas --publish never",
     "dist:win": "npm run build:web && electron-builder --windows --publish never",
     "dist:all": "npm run build:web && electron-builder --mac --windows --publish never",
     "dist": "npm run dist:mac"
@@ -26,7 +27,7 @@
   },
   "build": {
     "appId": "com.promptkeeper.mac",
-    "productName": "PromptKeeper Pro",
+    "productName": "PromptKeeper pro",
     "copyright": "© 2025 Tom Kramer",
     "files": [
       "frontend/dist/**",
@@ -71,11 +72,21 @@
     },
     "mas": {
       "type": "distribution",
+      "identity": "Thomas Kramer (3JCDL262L6)",
       "provisioningProfile": "build/PromptKeeper_MAS.provisionprofile",
+      "target": [
+        {
+          "target": "mas",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "entitlements": "build/entitlements.mas.plist",
       "entitlementsInherit": "build/entitlements.mas.inherit.plist",
       "hardenedRuntime": false,
-      "artifactName": "${productName}-mas-${arch}.pkg"
+      "artifactName": "${productName}-${version}-mas.pkg",
+      "category": "public.app-category.productivity"
     },
     "win": {
       "icon": "assets/PromptKeeperAppIconLight.ico",

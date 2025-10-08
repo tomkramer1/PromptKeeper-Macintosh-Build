@@ -1,12 +1,17 @@
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
+import os
+
+# Load environment variables
+load_dotenv()
 
 # Import your database setup
 from database import init_db
 
-# Import your API routes (adjust these imports based on your actual files)
-# from routes import your_router
+# Import your API routes
+from routers.prompts import router as prompts_router
 
 app = FastAPI(title="PromptKeeper API", version="1.0.0")
 
@@ -25,7 +30,7 @@ async def startup_event():
     init_db()
 
 # Add your API routes here
-# app.include_router(your_router, prefix="/api")
+app.include_router(prompts_router, prefix="/api")
 
 @app.get("/")
 async def root():
