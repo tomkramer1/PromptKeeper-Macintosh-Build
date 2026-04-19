@@ -1,0 +1,17 @@
+node_modules/
+dist/
+frontend/dist/
+.env
+*.p12
+*.pem
+*.cer
+*.der
+cert_base64.txt
+promptkeeper.db
+promptkeeper.log
+build.log
+.DS_Store
+.idea/
+.ven/
+package.json.bak
+electron-builder.yml.bak
