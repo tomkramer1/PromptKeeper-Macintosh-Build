@@ -1,6 +1,6 @@
 {
-  "name": "promptkeeper pro",
-  "version": "1.0.0",
+  "name": "promptkeeper-pro",
+  "version": "1.1.4",
   "private": true,
   "type": "commonjs",
   "main": "electron/main.js",
@@ -11,10 +11,11 @@
     "dev": "concurrently \"npm --workspace frontend run dev\" \"cross-env ELECTRON_DISABLE_SECURITY_WARNINGS=1 wait-on http://localhost:5173 && electron .\"",
     "build:web": "npm --workspace frontend run build",
     "dist:mac": "npm run build:web && electron-builder --mac --publish never",
-    "dist:mas": "npm run build:web && electron-builder --mac mas --publish never",
-    "dist:win": "npm run build:web && electron-builder --windows --publish never",
-    "dist:all": "npm run build:web && electron-builder --mac --windows --publish never",
-    "dist": "npm run dist:mac"
+    "dist:mas": "npm run build:web && electron-builder --mac mas --x64 --arm64 --universal --publish never",
+    "dist": "npm run dist:mas"
+  },
+  "dependencies": {
+    "electron-context-menu": "^4.1.2"
   },
   "devDependencies": {
     "@electron/rebuild": "3.6.1",
@@ -25,10 +26,12 @@
     "json5": "^2.2.3",
     "wait-on": "^7.2.0"
   },
+  "buildVersion": "1.1.4",
   "build": {
-    "appId": "com.promptkeeper.mac",
-    "productName": "PromptKeeper pro",
+    "appId": "com.tkcompany.promptkeeperpro",
+    "productName": "PromptKeeper Pro",
     "copyright": "© 2025 Tom Kramer",
+    "artifactName": "${productName}.${ext}",
     "files": [
       "frontend/dist/**",
       "electron/**",
@@ -47,7 +50,9 @@
     ],
     "asar": true,
     "mac": {
-      "icon": "assets/PromptKeeperAppIconLight.icns",
+      "bundleShortVersion": "1.1.4",
+      "bundleVersion": "1.1.4",
+      "icon": "assets/promptkeeperpro.icns",
       "category": "public.app-category.productivity",
       "target": [
         {
@@ -55,50 +60,37 @@
           "arch": [
             "universal"
           ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "universal"
-          ]
         }
       ],
-      "artifactName": "${productName}-${version}-${arch}.${ext}",
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.inherit.plist",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
-      "notarize": false
+      "notarize": false,
+      "mergeASARs": false,
+      "singleArchFiles": "*"
     },
     "mas": {
+      "bundleShortVersion": "1.1.4",
+      "bundleVersion": "1.1.4",
       "type": "distribution",
       "identity": "Thomas Kramer (3JCDL262L6)",
-      "provisioningProfile": "build/PromptKeeper_MAS.provisionprofile",
+      "provisioningProfile": "build/PromptKeeperPro_MAS.provisionprofile",
+      "minimumSystemVersion": "10.15.0",
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "hardenedRuntime": false,
+      "category": "public.app-category.productivity",
       "target": [
         {
           "target": "mas",
           "arch": [
+            "x64",
+            "arm64",
             "universal"
           ]
         }
-      ],
-      "entitlements": "build/entitlements.mas.plist",
-      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
-      "hardenedRuntime": false,
-      "artifactName": "${productName}-${version}-mas.pkg",
-      "category": "public.app-category.productivity"
-    },
-    "win": {
-      "icon": "assets/PromptKeeperAppIconLight.ico",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "artifactName": "${productName}-${version}-setup.${ext}"
+      ]
     }
   },
   "description": "PromptKeeper desktop app",
