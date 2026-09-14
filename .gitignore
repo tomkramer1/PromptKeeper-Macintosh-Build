@@ -15,3 +15,9 @@ build.log
 .ven/
 package.json.bak
 electron-builder.yml.bak
+
+# Signing material — keys belong in the keychain, never on disk in the repo
+*.csr
+*.certSigningRequest
+*.key
+*.provisionprofile
