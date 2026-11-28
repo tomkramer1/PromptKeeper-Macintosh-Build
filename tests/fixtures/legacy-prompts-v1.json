@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0-pro",
+  "exportDate": "2025-09-01T10:00:00.000Z",
+  "prompts": [
+    { "id": 1725184800000, "title": "Email Rewriter", "content": "Rewrite this email to be friendlier.", "tags": ["email"], "isFavorite": true, "created_at": "2025-09-01T10:00:00.000Z", "updated_at": "2025-09-01T10:00:00.000Z" },
+    { "id": 1725184800123.4567, "title": "Bug triage", "content": "Classify this bug report by severity.", "tags": ["eng", "triage"], "created_at": "2025-09-02T10:00:00.000Z", "updated_at": "2025-09-02T10:00:00.000Z" },
+    { "id": 1725184899999, "title": "Untagged", "content": "Plain prompt", "tags": [] }
+  ]
+}

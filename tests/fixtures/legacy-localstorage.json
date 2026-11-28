@@ -1,0 +1,9 @@
+{
+  "promptkeeper-prompts": [
+    { "id": 1725184800000, "title": "Email Rewriter", "content": "OLD STALE VERSION of the email prompt", "tags": ["email"], "isFavorite": false },
+    { "id": 1725000000000, "title": "Only in localStorage", "content": "Recovered from browser storage.", "tags": [] }
+  ],
+  "promptkeeper-collections": [
+    { "id": 1, "name": "Work Prompts", "icon": "💼", "promptIds": [1725184800000, 1725000000000], "created": "2025-09-01T10:00:00.000Z" }
+  ]
+}
