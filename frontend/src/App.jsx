@@ -1,5 +1,6 @@
 /* ---------- imports ---------- */
 import { useState, useEffect, useRef } from 'react';
+import logoUrl from '../../assets/icon_256x256@2x.png';
 import './App.css';
 import ThemeToggle, { useTheme } from './ThemeToggle';
 import Papa from 'papaparse';
@@ -767,7 +768,7 @@ function App() {
         <aside className="app-sidebar">
           <div className="sidebar-logo">
             <img
-              src="/assets/icon_256x256@2x.png"
+              src={logoUrl}
               alt="PromptKeeper Pro"
               className="sidebar-icon"
               onError={e => { e.target.style.display = 'none'; }}

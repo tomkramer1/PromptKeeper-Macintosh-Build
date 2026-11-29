@@ -60,6 +60,11 @@ async function runPhase({ getWindow, app }) {
   await sleep(400);
 
   if (PHASE === 'A') {
+    await step('sidebar logo loads from the built app', async () => {
+      await waitFor(`(() => { const i = document.querySelector('.sidebar-icon'); return i && i.complete && i.naturalWidth > 0; })()`, 'sidebar logo');
+      check('sidebar logo loads from the built app', true);
+    });
+
     await step('legacy v1 library loads without rewrite', async () => {
       await nav('Prompts');
       await waitFor(`document.querySelectorAll('.prompt-card').length === 3`, '3 legacy cards');

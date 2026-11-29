@@ -33,8 +33,8 @@ Before `npm run dist:mac`: the build must be approved; `xcrun notarytool history
 2. Confirm provider and model, then run the single call:
    `PK_TEST_USER_DATA=<ud> PK_TEST_STORAGE_DIR=<store> PK_LOAD_DIST=1 PK_SMOKE_SCRIPT=tests/smoke/electron-smoke.js PK_SMOKE_PHASE=LIVE PK_SMOKE_OUT=<store> PK_SMOKE_LIVE_CONFIRM=<provider>:<model> ./node_modules/.bin/electron .`
    It refuses if the profile's provider/model differ, sends one synthetic prompt, and prints only provider, model, result and answer length.
-3. Clean up: delete both folders and the dev Keychain item `security delete-generic-password -s "PromptKeeper Pro Safe Storage"`
-   (the development build created it; the signed app should create its own).
+3. Clean up: delete only the two test folders (`rm -rf <ud> <store>`). The encrypted key lives in `<ud>`, so this removes it.
+   Leave Keychain entries alone: the "Safe Storage" item may be shared with other Electron apps or the real install.
 
 ## Every platform (automated)
 

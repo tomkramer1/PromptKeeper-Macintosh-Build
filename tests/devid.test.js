@@ -69,3 +69,12 @@ test('--dry-run prints the plan and runs nothing', () => {
   assert.match(out, /nothing will run/);
   assert.doesNotMatch(out, APPLE);
 });
+
+test('packages leave out the unused Python backend and its prompt exports', () => {
+  const b = require('../package.json').build;
+  const c = builderConfig({ PK_DEVID_MODE: 'unsigned' });
+  for (const cfg of [b, c]) {
+    assert.ok(!cfg.files.some(f => f.includes('backend')), 'files');
+    assert.ok(!cfg.extraResources.some(r => String(r.from || r).includes('backend')), 'extraResources');
+  }
+});
