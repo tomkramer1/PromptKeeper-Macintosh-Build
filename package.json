@@ -1,6 +1,6 @@
 {
   "name": "promptkeeper-pro",
-  "version": "1.1.4",
+  "version": "1.2.0",
   "private": true,
   "type": "commonjs",
   "main": "electron/main.js",
@@ -29,7 +29,7 @@
     "json5": "^2.2.3",
     "wait-on": "^7.2.0"
   },
-  "buildVersion": "1.1.4",
+  "buildVersion": "1.2.0",
   "build": {
     "appId": "com.tkcompany.promptkeeperpro",
     "productName": "PromptKeeper Pro",
@@ -48,8 +48,8 @@
     ],
     "asar": true,
     "mac": {
-      "bundleShortVersion": "1.1.4",
-      "bundleVersion": "1.1.4",
+      "bundleShortVersion": "1.2.0",
+      "bundleVersion": "1.2.0",
       "icon": "assets/promptkeeperpro.icns",
       "category": "public.app-category.productivity",
       "target": [
@@ -69,8 +69,8 @@
       "singleArchFiles": "*"
     },
     "mas": {
-      "bundleShortVersion": "1.1.4",
-      "bundleVersion": "1.1.4",
+      "bundleShortVersion": "1.2.0",
+      "bundleVersion": "1.2.0",
       "type": "distribution",
       "identity": "Thomas Kramer (3JCDL262L6)",
       "provisioningProfile": "build/PromptKeeperPro_MAS.provisionprofile",

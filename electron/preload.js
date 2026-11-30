@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 // FIX 5: expose app version
 const pkgVersion = (() => {
-  try { return require('../package.json').version; } catch { return '1.1.4'; }
+  try { return require('../package.json').version; } catch { return '1.2.0'; }
 })();
 
 contextBridge.exposeInMainWorld('electronAPI', {

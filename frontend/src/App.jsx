@@ -1922,7 +1922,7 @@ Need a prompt-only file? Use Export JSON or Export CSV instead.`}
               <h3>PromptKeeper Pro</h3>
             </div>
             <div className="modal-body">
-              <p><strong>Version:</strong> {window.electronAPI?.appVersion || '1.1.4'}</p>
+              <p><strong>Version:</strong> {window.electronAPI?.appVersion || '1.2.0'}</p>
               <p style={{ marginTop: 8 }}>Professional AI prompt management for macOS.</p>
               <p style={{ marginTop: 8, color: 'var(--text-subtle)', fontSize: '0.9rem' }}>© 2025 Tom Kramer</p>
             </div>
