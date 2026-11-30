@@ -33,7 +33,8 @@ const mac = {
   notarize: false, // notarization happens in afterSign below, with the keychain profile
   entitlements: 'build/entitlements.mac.plist',
   entitlementsInherit: 'build/entitlements.mac.inherit.plist',
-  identity: signed ? (process.env.PK_DEVID_IDENTITY || undefined) : null,
+  // electron-builder wants the name without the certificate-type prefix; codesign (DMG step) takes the full name.
+  identity: signed ? (process.env.PK_DEVID_IDENTITY || '').replace(/^Developer ID Application:\s*/, '') || undefined : null,
 };
 if (mac.identity === undefined) delete mac.identity; // signed + no override: electron-builder picks the Developer ID identity
 

@@ -78,3 +78,8 @@ test('packages leave out the unused Python backend and its prompt exports', () =
     assert.ok(!cfg.extraResources.some(r => String(r.from || r).includes('backend')), 'extraResources');
   }
 });
+
+test('signed builder identity drops the "Developer ID Application:" prefix electron-builder rejects', () => {
+  const c = builderConfig({ PK_DEVID_MODE: 'signed', PK_DEVID_IDENTITY: 'Developer ID Application: Test Person (TEAMID1234)' });
+  assert.equal(c.mac.identity, 'Test Person (TEAMID1234)');
+});
