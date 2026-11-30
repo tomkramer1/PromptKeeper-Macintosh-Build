@@ -43,14 +43,16 @@ class FileSystemManager {
           const raw = fsSync.readFileSync(configPath(), 'utf8');
           const cfg = JSON.parse(raw);
           if (cfg.currentStorageLocation) {
-            // Verify the directory still exists
-            try {
-              await fs.access(cfg.currentStorageLocation);
+            // Keep the chosen library even if it can't be opened right now (unmounted drive,
+            // cloud folder offline, macOS sandbox access lost after relaunch). Never switch to
+            // another folder silently: loadPrompts reports it and saves stay paused.
+            // Only a missing *default* folder is recreated, since that is the same location.
+            const missingDefault = cfg.currentStorageLocation === this.defaultPath()
+              && !fsSync.existsSync(cfg.currentStorageLocation);
+            if (!missingDefault) {
               this.currentStorageLocation = cfg.currentStorageLocation;
               this.storageType = 'file';
               return { success: true, isFirstRun: false };
-            } catch {
-              // Directory gone — fall through to default setup
             }
           }
         } catch {
@@ -70,12 +72,26 @@ class FileSystemManager {
   }
 
   // Set up default storage in Documents/PromptKeeper
+  defaultPath() {
+    // PK_TEST_STORAGE_DIR: isolated storage for dev/test runs only.
+    return (!app.isPackaged && process.env.PK_TEST_STORAGE_DIR) || path.join(os.homedir(), 'Documents', 'PromptKeeper');
+  }
+
+  // Locks saving (like a damaged file) when the library folder can't be read and written.
+  async checkFolder() {
+    try {
+      await fs.access(this.currentStorageLocation, fsSync.constants.R_OK | fsSync.constants.W_OK);
+      return null;
+    } catch (err) {
+      const why = err.code === 'ENOENT' ? 'it was not found' : 'PromptKeeper no longer has permission to use it';
+      this.promptsLoadError = `The library folder "${this.currentStorageLocation}" can't be opened (${why}).`;
+      return { success: false, locked: true, folderUnavailable: true, error: this.promptsLoadError };
+    }
+  }
+
   async setupDefaultStorage() {
     try {
-      const homeDir = os.homedir();
-      // PK_TEST_STORAGE_DIR: isolated storage for dev/test runs only.
-      const defaultPath = (!app.isPackaged && process.env.PK_TEST_STORAGE_DIR)
-        || path.join(homeDir, 'Documents', 'PromptKeeper');
+      const defaultPath = this.defaultPath();
 
       try {
         await fs.access(defaultPath);
@@ -265,6 +281,9 @@ class FileSystemManager {
     if (this.storageType !== 'file' || !this.currentStorageLocation) {
       return { success: false, error: 'No file storage location set' };
     }
+
+    const folderProblem = await this.checkFolder();
+    if (folderProblem) return folderProblem;
 
     try {
       const { exists, data } = await readJson(this.promptsPath());

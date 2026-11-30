@@ -95,6 +95,7 @@ function App() {
   const promptTextareaRef = useRef(null);
   // Latest prompt list, so async work (runs, saves) never writes a stale copy.
   const promptsRef = useRef([]);
+  const backupWarned = useRef(false); // local-backup warning is shown once per session
   useEffect(() => { promptsRef.current = prompts; }, [prompts]);
 
   /* ─── FIX 3: focus textarea when modal opens for editing ─── */
@@ -208,33 +209,48 @@ function App() {
   };
 
   /* ─── storage helpers ─── */
-  const savePrompts = async (list) => {
+  // Returns { success, error? }. With a library file, the app's local copy (localStorage) is an
+  // optional extra: if it fails (e.g. QuotaExceededError) the file is still written and the
+  // failure is reported separately. Without a library file, the local copy is the save.
+  const savePrompts = async (list, { quiet = false } = {}) => {
+    let backupError = null;
     if (autoBackup) {
-      localStorage.setItem('promptkeeper-prompts', JSON.stringify(list));
+      try { localStorage.setItem('promptkeeper-prompts', JSON.stringify(list)); }
+      catch (err) { backupError = err; }
     }
-    if (cloudStorage.connected && window.electronAPI?.fs) {
-      const result = await savePromptsToStorage(list);
-      if (result?.success) {
-        setCloudStorage(prev => ({ ...prev, lastSync: new Date().toISOString() }));
-      } else {
-        // Never report success for a failed write. The file on disk is unchanged.
-        showModal('Not Saved to File',
-          `${result?.error || 'The prompt library file could not be written.'}\n\nYour last saved library on disk is unchanged.${autoBackup ? ' This change is kept in the app’s local backup.' : ''}`,
-          'error');
+    if (!(cloudStorage.connected && window.electronAPI?.fs)) {
+      // No library file: the local copy is the only place the change can go.
+      const error = !autoBackup ? 'No library folder is connected and Auto-backup is off, so this change was not saved anywhere.'
+        : backupError ? `Could not save in the app’s storage: ${backupError.message}` : null;
+      if (!error) return { success: true };
+      if (!quiet) showModal('Not Saved', `${error}\n\nConnect a library folder in Settings → Prompt Storage, or turn on Auto-backup there.`, 'error');
+      return { success: false, noStorage: true, error };
+    }
+    const result = (await savePromptsToStorage(list)) || { success: false, error: 'The prompt library file could not be written.' };
+    if (result.success) {
+      setCloudStorage(prev => ({ ...prev, lastSync: new Date().toISOString() }));
+      if (backupError && !backupWarned.current) {
+        backupWarned.current = true;
+        showModal('Saved — Local Backup Copy Skipped',
+          `Your change was saved to your library file.\n\nThe extra backup copy PromptKeeper keeps in its own app storage could not be updated (${backupError.name}: ${backupError.message}). You can turn off Auto-backup in Settings.`,
+          'info');
       }
-      return result;
-    } else if (window.electronAPI?.fs && !storageSetupPending) {
-      console.warn('No file storage configured, only saving to localStorage');
+    } else if (!quiet) {
+      // Never report success for a failed write. The file on disk is unchanged.
+      showModal('Not Saved to File',
+        `${result.error || 'The prompt library file could not be written.'}\n\nYour last saved library on disk is unchanged.`,
+        'error');
     }
+    return result;
   };
 
-  // Apply a change to the latest prompt list, update state, and persist.
-  const commitPrompts = async (updater) => {
+  // Apply a change to the latest prompt list, update state, and persist. Returns { list, result }.
+  const commitPrompts = async (updater, opts) => {
     const next = typeof updater === 'function' ? updater(promptsRef.current) : updater;
     promptsRef.current = next;
     setPrompts(next);
-    await savePrompts(next);
-    return next;
+    const result = await savePrompts(next, opts);
+    return { list: next, result };
   };
 
   const addActivity = (action, promptTitle, promptId) => {
@@ -297,9 +313,11 @@ function App() {
         return list;
       }
       if (result.locked) {
-        setStorageLoadError({ message: result.error, backupAvailable: result.backupAvailable });
-        showModal('Prompt Library Could Not Be Opened',
-          `${result.error}\n\nNothing will be saved over it. ${result.backupAvailable ? 'Open Settings → Prompt Storage to restore the last good backup.' : 'No backup was found; the file has been left as-is.'}`,
+        setStorageLoadError({ message: result.error, backupAvailable: result.backupAvailable, folderUnavailable: !!result.folderUnavailable });
+        showModal(result.folderUnavailable ? 'Library Folder Unavailable' : 'Prompt Library Could Not Be Opened',
+          result.folderUnavailable
+            ? `${result.error}\n\nPromptKeeper did not switch to another library, and saving is paused. Reconnect the drive or cloud folder and choose Try again, or choose the folder again in Settings → Prompt Storage.`
+            : `${result.error}\n\nNothing will be saved over it. ${result.backupAvailable ? 'Open Settings → Prompt Storage to restore the last good backup.' : 'No backup was found; the file has been left as-is.'}`,
           'error');
       }
     } catch (error) {
@@ -537,25 +555,49 @@ function App() {
     setShowAddPromptModal(true);
   };
 
+  // The editor closes and the edit is recorded only after the library write is confirmed.
+  // On failure the draft stays open, the in-memory prompt is put back, and Save can be retried.
   const addPrompt = async () => {
-    if (!newPrompt.trim()) return;
+    if (!newPrompt.trim() || isLoading) return;
     setIsLoading(true);
-    const fields = {
-      content: newPrompt.trim(),
-      tags: newTags.split(',').map(t => t.trim()).filter(Boolean),
-      status: newStatus, risk_label: newRisk,
-      updated_at: new Date().toISOString()
-    };
-    const id = editingId ?? globalThis.crypto.randomUUID();
-    // Edits keep every other field, including saved responses and their snapshots.
-    const updated = await commitPrompts(prev => editingId
-      ? prev.map(p => p.id === editingId ? { ...p, ...fields, title: newTitle.trim() || p.title } : p)
-      : [normalizePrompt({ id, ...fields, title: newTitle.trim() || 'Untitled Prompt', isFavorite: false,
-          created_at: fields.updated_at, responses: [] }), ...prev]);
-    const saved = updated.find(p => p.id === id);
-    if (saved) addActivity(editingId ? 'edited' : 'created', saved.title, saved.id);
-    setIsLoading(false);
-    resetEditor();
+    const again = `click ${editingId ? 'Save Changes' : 'Add Prompt'} again`;
+    const failed = (msg, noStorage) => showModal(noStorage ? 'Not Saved' : 'Not Saved to File', noStorage
+      ? `${msg}\n\nYour draft is still open. Connect a library folder in Settings → Prompt Storage (or turn on Auto-backup there), then ${again}.`
+      : `${msg}\n\nYour library file is unchanged and your draft is still open. Fix the problem (Settings → Prompt Storage shows the folder in use), then ${again}.`,
+      'error');
+    try {
+      const fields = {
+        content: newPrompt.trim(),
+        tags: newTags.split(',').map(t => t.trim()).filter(Boolean),
+        status: newStatus, risk_label: newRisk,
+        updated_at: new Date().toISOString()
+      };
+      const id = editingId ?? globalThis.crypto.randomUUID();
+      const before = editingId ? promptsRef.current.find(p => p.id === editingId) : null;
+      // Edits keep every other field, including saved responses and their snapshots.
+      const { list, result } = await commitPrompts(prev => editingId
+        ? prev.map(p => p.id === editingId ? { ...p, ...fields, title: newTitle.trim() || p.title } : p)
+        : [normalizePrompt({ id, ...fields, title: newTitle.trim() || 'Untitled Prompt', isFavorite: false,
+            created_at: fields.updated_at, responses: [] }), ...prev], { quiet: true });
+      if (!result.success) {
+        // Undo only the edited fields (a response saved meanwhile is kept), or drop the new prompt.
+        const undo = promptsRef.current.flatMap(p => p.id !== id ? [p] : before
+          ? [{ ...p, title: before.title, content: before.content, tags: before.tags, status: before.status,
+               risk_label: before.risk_label, updated_at: before.updated_at }]
+          : []);
+        promptsRef.current = undo;
+        setPrompts(undo);
+        failed(result.error || 'The prompt library file could not be written.', result.noStorage);
+        return;
+      }
+      const saved = list.find(p => p.id === id);
+      if (saved) addActivity(editingId ? 'edited' : 'created', saved.title, saved.id);
+      resetEditor();
+    } catch (err) {
+      failed(err.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const deletePrompt = async (id) => {
@@ -602,8 +644,8 @@ function App() {
   };
 
   const toggleFavorite = async (id) => {
-    const updated = await commitPrompts(prev => prev.map(p => p.id === id ? { ...p, isFavorite: !p.isFavorite } : p));
-    const toggled = updated.find(p => p.id === id);
+    const { list } = await commitPrompts(prev => prev.map(p => p.id === id ? { ...p, isFavorite: !p.isFavorite } : p));
+    const toggled = list.find(p => p.id === id);
     if (toggled) addActivity(toggled.isFavorite ? 'favorited' : 'unfavorited', toggled.title, toggled.id);
   };
 
@@ -1385,18 +1427,23 @@ function App() {
                       <div className="setting-label">Status</div>
                       <div className="setting-sublabel">Where your prompts are saved</div>
                     </div>
-                    <span className={`status-badge${cloudStorage.connected ? ' connected' : ' disconnected'}`}>
-                      {cloudStorage.connected ? `✅ Connected to ${cloudStorage.provider}` : '❌ Not Connected'}
+                    <span className={`status-badge${cloudStorage.connected && !storageLoadError ? ' connected' : ' disconnected'}`}>
+                      {!cloudStorage.connected ? '❌ Not Connected' : storageLoadError ? '⚠️ Saving paused' : `✅ Connected to ${cloudStorage.provider}`}
                     </span>
                   </div>
 
                   {storageLoadError && (
                     <div className="setting-row storage-error-row" role="alert">
                       <div className="setting-row-label">
-                        <div className="setting-label">⚠️ Library file could not be opened</div>
+                        <div className="setting-label">⚠️ {storageLoadError.folderUnavailable ? 'Library folder could not be opened' : 'Library file could not be opened'}</div>
                         <div className="setting-sublabel">{storageLoadError.message} Saving is paused so nothing overwrites it.</div>
                       </div>
-                      {storageLoadError.backupAvailable
+                      {storageLoadError.folderUnavailable
+                        ? <span className="storage-error-actions">
+                            <button className="destination-btn" onClick={loadPromptsFromStorage}>Try again</button>
+                            <button className="destination-btn" onClick={setPromptDestination}>Choose folder again</button>
+                          </span>
+                        : storageLoadError.backupAvailable
                         ? <button className="destination-btn" onClick={restoreFromBackup}>Restore last good backup</button>
                         : <span className="setting-sublabel">No backup found</span>}
                     </div>

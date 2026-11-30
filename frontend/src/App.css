@@ -2401,3 +2401,6 @@ body{
 .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; color: var(--text-main); }
 .compare-col .response-content { max-height: 55vh; }
 @media (max-width: 800px) { .responses-columns, .compare-grid { grid-template-columns: 1fr; } }
+.storage-error-actions { display: flex; gap: 8px; flex-wrap: wrap; flex: none; }
+.storage-error-actions .destination-btn { padding: 8px 14px; font-size: 13px; }
+.storage-error-row .setting-sublabel { overflow-wrap: anywhere; }

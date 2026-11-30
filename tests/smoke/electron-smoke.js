@@ -28,7 +28,7 @@ async function runPhase({ getWindow, app }) {
   if (wc.isLoading()) await new Promise(r => wc.once('did-finish-load', r));
   session.defaultSession.on('will-download', (_e, item) => item.setSavePath(path.join(OUT, item.getFilename())));
 
-  const js = (code) => wc.executeJavaScript(code, true);
+  const js = (code) => wc.executeJavaScript(code, true).catch(err => { throw new Error(`${err.message.split('.')[0]}: ${code.slice(0, 90)}`); });
   const helpers = `window.__t = {
     vis: (el) => !!(el && el.offsetParent !== null),
     btn(text, root = document) { return [...root.querySelectorAll('button')].find(b => this.vis(b) && b.textContent.trim().includes(text)); },
@@ -50,6 +50,15 @@ async function runPhase({ getWindow, app }) {
   const menuClick = (label) => {
     const find = (items) => { for (const i of items) { if (i.label === label) return i; if (i.submenu) { const f = find(i.submenu.items); if (f) return f; } } };
     find(Menu.getApplicationMenu().items).click();
+  };
+  const setAi = async (on) => { // toggles "Use AI features" in Settings (consent may be asked again)
+    await nav('Settings');
+    const sel = `document.querySelector('input[aria-label="Use AI features"]')`;
+    if (await js(`${sel}.checked`) === on) return;
+    await js(`${sel}.click(); true`);
+    if (on) await waitFor(`${sel}.checked || !!__t.btn('Turn on AI')`, 'toggle');
+    if (on && await js(`!!__t.btn('Turn on AI')`)) await js(`__t.click('Turn on AI'); true`);
+    await waitFor(`${sel}.checked === ${on}`, `AI ${on ? 'on' : 'off'}`);
   };
   const step = async (name, fn) => {
     try { await fn(); } catch (err) { check(name, false, err.message); }
@@ -320,6 +329,54 @@ async function runPhase({ getWindow, app }) {
       await closeModal();
       await js(`__t.card('Untagged').querySelector('.favorite-button').click(); true`); await sleep(400); // un-favorite & persist
     });
+    // Save flow: AI rewrite -> Apply to draft -> Save Changes, with a failing library write, then a
+    // retry while the optional local backup throws QuotaExceededError. Verified again in phase B.
+    if (process.platform !== 'win32') await step('save flow: failed write keeps draft; retry saves despite backup quota', async () => {
+      const BUG = 1725184800123.4567;
+      const libFile = path.join(STORE, 'prompts.json');
+      const responsesBefore = byTitle('Bug triage').responses.length;
+      await setAi(true);
+      await nav('Prompts');
+      await js(`__t.card('Bug triage').querySelector('.edit-button').click(); true`);
+      await waitFor(`!!document.querySelector('.ai-coach-panel')`, 'editor');
+      await js(`__t.click('Suggest rewrite'); true`);
+      await waitFor(`!!__t.btn('Apply to draft')`, 'rewrite');
+      await js(`__t.click('Apply to draft'); true`);
+      await waitFor(`document.querySelector('.prompt-textarea').value.startsWith('MOCK IMPROVED')`, 'applied');
+      const draft = await js(`[document.querySelector('.prompt-textarea').value, document.querySelectorAll('.add-prompt-modal input')[0].value]`);
+
+      const before = fs.readFileSync(libFile, 'utf8');
+      fs.chmodSync(STORE, 0o500);
+      try {
+        await js(`__t.click('Save Changes'); true`);
+        await waitFor(`__t.text().includes('Not Saved to File') && __t.text().includes('draft is still open')`, 'save error');
+        await shot('save-failed-draft-open');
+        const ui = await js(`({ editor: !!document.querySelector('.ai-coach-panel'), text: document.querySelector('.prompt-textarea').value,
+          btn: __t.btn('Save Changes') && !__t.btn('Save Changes').disabled, cardStill: !!__t.card('Bug triage') })`);
+        check('failed library write: file unchanged', fs.readFileSync(libFile, 'utf8') === before);
+        check('failed library write: editor open, draft intact, Save enabled, list unchanged',
+          ui.editor && ui.text === draft[0] && ui.btn && ui.cardStill, JSON.stringify(ui));
+      } finally { fs.chmodSync(STORE, 0o700); }
+      await closeModal();
+
+      // Retry with writes restored, while the localStorage backup copy throws.
+      await js(`window.__origSet = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) { if (k === 'promptkeeper-prompts') throw new DOMException('quota', 'QuotaExceededError'); return window.__origSet.call(this, k, v); }; true`);
+      try {
+        await js(`__t.click('Save Changes'); true`);
+        await waitFor(`!document.querySelector('.ai-coach-panel')`, 'editor closed after save');
+        await waitFor(`__t.text().includes('Local Backup Copy Skipped')`, 'backup warning');
+      } finally { await js(`Storage.prototype.setItem = window.__origSet; true`); }
+      const p = readLib().prompts.find(x => x.id === BUG);
+      check('retry saves to same id with rewritten fields and existing responses despite backup QuotaExceededError',
+        p && p.title === 'Mock Improved Title' && p.content === draft[0] && p.tags.join() === 'summary,exec' && p.responses.length === responsesBefore,
+        JSON.stringify({ title: p?.title, tags: p?.tags, n: p?.responses?.length }));
+      check('backup warning is separate from the save result', /saved to your library file/.test(await js(`__t.text()`)) && !(await js(`__t.text()`)).includes('Not Saved'));
+      await shot('saved-backup-skipped');
+      await closeModal();
+      await setAi(false); // phase B expects AI left off
+    });
+
     await js(`document.documentElement.setAttribute('data-theme', 'light'); true`); await nav('Prompts'); await sleep(200); await shot('prompts-light');
     await js(`document.documentElement.setAttribute('data-theme', 'dark'); true`); await sleep(200); await shot('prompts-dark');
   }
@@ -328,11 +385,35 @@ async function runPhase({ getWindow, app }) {
     await step('persistence after relaunch', async () => {
       await nav('Prompts');
       await waitFor(`document.querySelectorAll('.prompt-card').length === 4`, '4 cards');
-      const bug = await js(`__t.card('Bug triage').innerText`);
+      const bug = await js(`__t.card('Mock Improved Title').innerText`);
       const st = await js(`window.electronAPI.ai.status()`);
       check('persistence after relaunch: prompts, responses count, status badges', /💬3/.test(bug.replace(/\s/g, '')) && await js(`__t.card('Mock Suggested Title').innerText.includes('Ready')`));
+      const rw = readLib().prompts.find(x => x.id === 1725184800123.4567);
+      check('rewrite persists after relaunch: same id, rewritten title/text/tags, responses kept',
+        rw && rw.title === 'Mock Improved Title' && rw.content.startsWith('MOCK IMPROVED') && rw.tags.join() === 'summary,exec' && rw.responses.length === 3
+        && await js(`!!__t.card('Mock Improved Title')`));
       check('AI settings + key persist (key never returned)', st.ok && st.data.keySet.openai && !st.data.enabled && !JSON.stringify(st).includes('sk-synthetic'));
     });
+    await step('manual edit saves; cancel after apply discards', async () => {
+      await js(`__t.card('Untagged').querySelector('.edit-button').click(); true`);
+      await waitFor(`!!document.querySelector('.ai-coach-panel')`, 'editor');
+      await js(`__t.set(document.querySelector('.prompt-textarea'), 'Manually edited text.'); true`);
+      await js(`__t.click('Save Changes'); true`);
+      await waitFor(`!document.querySelector('.ai-coach-panel')`, 'editor closed');
+      await sleep(200);
+      check('manual edit saves', byTitle('Untagged')?.content === 'Manually edited text.');
+      await setAi(true);
+      await nav('Prompts');
+      await js(`__t.card('Untagged').querySelector('.edit-button').click(); true`);
+      await waitFor(`!!document.querySelector('.ai-coach-panel')`, 'editor');
+      await js(`__t.click('Suggest rewrite'); true`);
+      await waitFor(`!!__t.btn('Apply to draft')`, 'rewrite result');
+      await js(`__t.click('Apply to draft'); true`);
+      await waitFor(`document.querySelector('.prompt-textarea').value.startsWith('MOCK IMPROVED')`, 'applied');
+      await js(`__t.click('Cancel'); true`); await sleep(300);
+      check('cancel after apply discards the draft', byTitle('Untagged')?.content === 'Manually edited text.' && await js(`!!__t.card('Untagged')`));
+    });
+
     await step('damaged library is locked, then restored from backup', async () => {
       fs.writeFileSync(path.join(STORE, 'prompts.json'), '{ "prompts": [ truncated');
       wc.reload();
@@ -349,6 +430,73 @@ async function runPhase({ getWindow, app }) {
       const lib = readLib();
       check('restore recovers last good library; damaged copy kept', lib.prompts.length === 4 && fs.readdirSync(STORE).some(f => f.includes('.damaged-')));
       await closeModal();
+    });
+  }
+
+  // Runner moves the configured library folder away before this launch (unmounted drive, lost
+  // sandbox access). The app must not switch to another library or write anywhere.
+  if (PHASE === 'D') {
+    // Here the default folder (STORE) is a fresh, different path than the chosen library (LIB).
+    const LIB = process.env.PK_SMOKE_LIB, MOVED = `${LIB}-moved`;
+    await step('unavailable library folder: no silent switch, saves paused, retry recovers', async () => {
+      await waitFor(`__t.text().includes('Library Folder Unavailable')`, 'folder modal');
+      await shot('folder-unavailable');
+      await closeModal();
+      const cfg = JSON.parse(fs.readFileSync(path.join(process.env.PK_TEST_USER_DATA, 'storage-config.json'), 'utf8'));
+      const r = await js(`window.electronAPI.fs.savePrompts([])`);
+      check('folder unavailable: config still points at the chosen folder; no default library created',
+        cfg.currentStorageLocation === LIB && !fs.existsSync(STORE) && !fs.existsSync(LIB));
+      check('folder unavailable: saves refused', !r.success && r.locked && !fs.existsSync(LIB));
+      await nav('Settings');
+      check('folder unavailable: Settings offers Try again and Choose folder again', await js(`!!__t.btn('Try again') && !!__t.btn('Choose folder again')`));
+      await shot('folder-unavailable-settings');
+      await js(`document.documentElement.setAttribute('data-theme', 'light'); true`); await shot('folder-unavailable-settings-light');
+      await js(`document.documentElement.setAttribute('data-theme', 'dark'); true`);
+      fs.renameSync(MOVED, LIB); // drive / cloud folder comes back
+      await js(`__t.click('Try again'); true`);
+      await nav('Prompts');
+      await waitFor(`document.querySelectorAll('.prompt-card').length === 4`, 'library reloaded');
+      const info = await js(`window.electronAPI.fs.getStorageInfo()`);
+      const lib = JSON.parse(fs.readFileSync(path.join(LIB, 'prompts.json'), 'utf8'));
+      check('folder back: library reloads with all prompts; lock cleared', !info.promptsLoadError && info.location === LIB && lib.prompts.length === 4);
+    });
+  }
+
+  // Fresh profile whose default folder can't be created (runner points it under /dev/null), so no
+  // library file is connected. With Auto-backup off:
+  // a save has nowhere to go, so it must fail and keep the draft open.
+  if (PHASE === 'E') {
+    await step('no storage + Auto-backup off: save refused, draft kept, retry after enabling backup', async () => {
+      await waitFor(`__t.text().includes('only stored in browser memory')`, 'no-storage banner');
+      await nav('Settings');
+      const autoBackup = `[...document.querySelectorAll('.setting-row')].find(r => r.innerText.includes('Auto-backup')).querySelector('input')`;
+      await js(`${autoBackup}.click(); true`);
+      await waitFor(`!${autoBackup}.checked`, 'auto-backup off');
+      await nav('Prompts');
+      await js(`document.querySelector('.fab').click(); true`);
+      await waitFor(`!!document.querySelector('.prompt-textarea')`, 'editor');
+      await js(`__t.set(document.querySelector('.add-prompt-modal input'), 'Nowhere draft'); __t.set(document.querySelector('.prompt-textarea'), 'Draft with no storage.'); true`);
+      await js(`__t.click('Add Prompt'); true`);
+      await waitFor(`__t.text().includes('not saved anywhere')`, 'not-saved modal');
+      await shot('no-storage-not-saved');
+      const ui = await js(`({ editor: !!document.querySelector('.prompt-textarea'), text: document.querySelector('.prompt-textarea').value,
+        hint: __t.text().includes('Settings → Prompt Storage'), cards: document.querySelectorAll('.prompt-card').length,
+        ls: localStorage.getItem('promptkeeper-prompts') })`);
+      check('no storage + backup off: draft stays open with reconnect hint; nothing added or stored',
+        ui.editor && ui.text === 'Draft with no storage.' && ui.hint && ui.cards === 0 && ui.ls === null, JSON.stringify(ui));
+      await closeModal();
+      await js(`__t.click('Cancel'); true`);
+      await nav('Settings');
+      await js(`${autoBackup}.click(); true`);
+      await waitFor(`${autoBackup}.checked`, 'auto-backup on');
+      await nav('Prompts');
+      await js(`document.querySelector('.fab').click(); true`);
+      await waitFor(`!!document.querySelector('.prompt-textarea')`, 'editor');
+      await js(`__t.set(document.querySelector('.prompt-textarea'), 'Draft with backup on.'); true`);
+      await js(`__t.click('Add Prompt'); true`);
+      await waitFor(`!document.querySelector('.prompt-textarea')`, 'editor closed');
+      const stored = await js(`JSON.parse(localStorage.getItem('promptkeeper-prompts') || '[]').map(p => p.content)`);
+      check('backup on: the same save succeeds into app storage', stored.length === 1 && stored[0] === 'Draft with backup on.');
     });
   }
 

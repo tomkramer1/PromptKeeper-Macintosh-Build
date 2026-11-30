@@ -15,8 +15,8 @@ mkdir -p "$W/A/ud" "$W/A/store" "$W/A/out" "$W/C/ud" "$W/C/store" "$W/C/out"
 cp tests/fixtures/legacy-prompts-v1.json "$W/A/store/prompts.json"
 cp tests/fixtures/legacy-prompts-v1.json "$W/C/store/prompts.json"
 
-run() { # $1 phase, $2 profile. Returns Electron's own exit status.
-  PK_TEST_USER_DATA="$W/$2/ud" PK_TEST_STORAGE_DIR="$W/$2/store" PK_AI_MOCK=1 PK_AI_FAKE_KEYCHAIN=1 PK_LOAD_DIST=1 \
+run() { # $1 phase, $2 profile, $3 optional default-folder override. Returns Electron's own exit status.
+  PK_TEST_USER_DATA="$W/$2/ud" PK_TEST_STORAGE_DIR="${3:-$W/$2/store}" PK_SMOKE_LIB="$W/$2/store" PK_AI_MOCK=1 PK_AI_FAKE_KEYCHAIN=1 PK_LOAD_DIST=1 \
   PK_SMOKE_SCRIPT=tests/smoke/electron-smoke.js PK_SMOKE_PHASE="$1" PK_SMOKE_OUT="$W/$2/out" \
   PK_SMOKE_BACKUP_DIR="$W/A/out" ELECTRON_DISABLE_SECURITY_WARNINGS=1 \
   ./node_modules/.bin/electron . >"$W/$1.stdout.log" 2>"$W/$1.stderr.log"
@@ -33,6 +33,11 @@ run() { # $1 phase, $2 profile. Returns Electron's own exit status.
 status=0
 echo "== Phase A: fresh profile, legacy v1 library";                run A A || status=1
 echo "== Phase B: relaunch same profile";                          run B A || status=1
+mv "$W/A/store" "$W/A/store-moved"
+echo "== Phase D: library folder unavailable at launch";           run D A "$W/A/default-D" || status=1
+[ -d "$W/A/store-moved" ] && mv "$W/A/store-moved" "$W/A/store"
+mkdir -p "$W/E/ud" "$W/E/store" "$W/E/out"
+echo "== Phase E: no library connected, Auto-backup off";          run E E /dev/null/pk-no-library || status=1
 echo "== Phase C: fresh profile, localStorage + backup restore";   run C C || status=1
 
 if [ $status -eq 0 ] && [ "${PK_SMOKE_KEEP:-0}" != "1" ]; then
