@@ -1,0 +1,60 @@
+END USER LICENSE AGREEMENT (EULA) – PromptKeeper
+Version: 1.0
+Last Updated: August 19, 2025
+
+This End User License Agreement (“Agreement”) is a legal agreement between you
+(“You”) and Kramer Insights LLC (“Licensor”) for the PromptKeeper software,
+including updates and documentation (the “Software”).
+
+1. LICENSE GRANT
+Subject to payment of applicable fees and compliance with this Agreement,
+Licensor grants You a limited, non-exclusive, non-transferable license to
+install and use one copy of the Software on a single Windows device for Your
+personal or internal business use. Multi-user or multi-device use requires
+additional licenses.
+
+2. RESTRICTIONS
+You shall not: (a) sublicense, sell, rent, lease, lend, or distribute the
+Software; (b) reverse engineer, decompile, or disassemble the Software except
+to the extent permitted by law; (c) remove or alter proprietary notices; (d)
+use the Software to build a competing product or service.
+
+3. OWNERSHIP
+The Software is licensed, not sold. Licensor retains all right, title, and
+interest in and to the Software.
+
+4. UPDATES
+Updates, patches, or bug fixes provided by Licensor are deemed part of the
+Software and governed by this Agreement.
+
+5. DATA & PRIVACY
+The Software may process user-provided content (e.g., prompts). Licensor does
+not claim ownership of Your content. Any online services are subject to
+Licensor’s Privacy Notice at https://your-site.example/privacy.
+
+6. WARRANTY DISCLAIMER
+THE SOFTWARE IS PROVIDED “AS IS” AND “AS AVAILABLE.” LICENSOR DISCLAIMS ALL
+WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE, AND NON‑INFRINGEMENT.
+
+7. LIMITATION OF LIABILITY
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, LICENSOR SHALL NOT BE LIABLE FOR ANY
+INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR LOSS OF
+PROFITS OR DATA, ARISING FROM OR RELATED TO THIS AGREEMENT OR THE SOFTWARE.
+LICENSOR’S TOTAL LIABILITY SHALL NOT EXCEED THE AMOUNT PAID BY YOU FOR THE
+SOFTWARE IN THE TWELVE (12) MONTHS PRECEDING THE CLAIM.
+
+8. TERM & TERMINATION
+This Agreement is effective upon installation or first use and continues until
+terminated. It terminates immediately upon Your breach. Upon termination, You
+must cease use and uninstall the Software.
+
+9. EXPORT/COMPLIANCE
+You agree to comply with all applicable export, sanctions, and compliance laws.
+
+10. GOVERNING LAW
+Nevada law governs this Agreement; venue lies exclusively in Clark County,
+Nevada, USA.
+
+11. CONTACT
+Kramer Insights LLC • Support: support@your-site.example
