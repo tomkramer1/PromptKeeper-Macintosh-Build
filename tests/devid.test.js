@@ -24,7 +24,7 @@ test('unsigned plan: no credentials, no Apple contact, no identity', () => {
   assert.doesNotMatch(text, /Developer ID/);
   assert.equal(steps[0].env.PK_DEVID_MODE, 'unsigned');
   assert.equal(steps[0].env.CSC_IDENTITY_AUTO_DISCOVERY, 'false');
-  assert.match(app, /devid-unsigned-universal\/mac-universal\/PromptKeeper Pro\.app$/);
+  assert.match(app, /devid-unsigned-universal[\\/]mac-universal[\\/]PromptKeeper Pro\.app$/);
   assert.match(dmg, /PromptKeeper-Pro-.+-universal\.dmg$/);
 });
 

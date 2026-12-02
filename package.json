@@ -13,7 +13,7 @@
     "dist:mac": "npm run build:web && node scripts/package-devid.cjs --universal",
     "dist:mas": "npm run build:web && electron-builder --mac mas --x64 --arm64 --universal --publish never",
     "dist": "npm run dist:mas",
-    "test": "node --test tests/*.test.js tests/*.test.mjs",
+    "test": "node --test tests/",
     "dist:win": "npm run build:web && electron-builder --win appx --x64 --arm64 --publish never",
     "dist:mac:unsigned": "npm run build:web && node scripts/package-devid.cjs --universal --unsigned"
   },
