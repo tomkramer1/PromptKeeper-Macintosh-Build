@@ -1,55 +1,97 @@
 // electron/main.js
 const path = require("path");
 const fs   = require("fs");
-const { app, BrowserWindow, nativeImage, Menu, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, ipcMain, Menu, nativeImage, safeStorage } = require("electron");
+const FileSystemManager = require('./fileSystem');
+const { createAIService, toIpcResult } = require('./ai');
 
-// Set app name IMMEDIATELY - before any other operations
-app.setName("PromptKeeper");
+// Dev/test only: isolated profile so automated runs never touch real data or Keychain.
+if (!app.isPackaged && process.env.PK_TEST_USER_DATA) {
+  app.setPath('userData', process.env.PK_TEST_USER_DATA);
+}
+
+// FIX 5: read version and productName from package.json
+const { version, productName: PKG_PRODUCT_NAME } = require('../package.json');
+const APP_NAME = PKG_PRODUCT_NAME || "PromptKeeper Pro";
+
+// Set app name IMMEDIATELY - before any other code
+process.env.ELECTRON_APP_NAME = APP_NAME;
+app.setName(APP_NAME);
+
+setTimeout(() => {
+  app.setName(APP_NAME);
+}, 100);
+
+// Fix for macOS Sequoia JIT crashes - compatible with App Store
+function buildDockIcon() {
+  try {
+    const icnsPath = getAssetPath("promptkeeperpro.icns");
+
+    let img = nativeImage.createFromPath(icnsPath);
+    if (img && !img.isEmpty()) {
+      return img;
+    }
+
+    try {
+      const buf = require('fs').readFileSync(icnsPath);
+      img = nativeImage.createFromBuffer(buf);
+      if (img && !img.isEmpty()) {
+        return img;
+      }
+    } catch (readErr) {
+      console.warn("Reading ICNS buffer failed:", readErr);
+    }
+
+    console.warn("promptkeeperpro.icns did not load or is empty:", icnsPath);
+  } catch (e) {
+    console.warn("Failed to build dock icon:", e);
+  }
+  return null;
+}
+
+if (process.platform === "darwin") {
+  app.commandLine.appendSwitch('disable-features',
+    'VizServiceDisplayCompositor,OutOfProcessRasterization,CalculateNativeWinOcclusion');
+  app.commandLine.appendSwitch('disable-dev-shm-usage');
+  app.commandLine.appendSwitch('js-flags', '--jitless --max-old-space-size=4096');
+  app.commandLine.appendSwitch('enable-features', 'VaapiVideoDecoder,VaapiIgnoreDriverChecks');
+  app.commandLine.appendSwitch('force-device-scale-factor', '1');
+  app.commandLine.appendSwitch('memory-pressure-off');
+  app.commandLine.appendSwitch('disable-background-timer-throttling');
+  app.commandLine.appendSwitch('disable-renderer-backgrounding');
+
+  if (process.mas) {
+    app.commandLine.appendSwitch('enable-sandbox');
+  }
+}
 
 const isDev = !app.isPackaged;
 
-let mainWindow;
+// FIX 5: use version from package.json
+app.setAboutPanelOptions({
+  applicationName: APP_NAME,
+  applicationVersion: version,
+  copyright: "© 2025 Tom Kramer"
+});
 
-/* ─ helpers ──────────────────────────────────────────────── */
-function getAssetPath(file) {
-  return isDev
-    ? path.join(__dirname, "../assets", file)
-    : path.join(process.resourcesPath, "assets", file);
-}
+let mainWindow = null;
 
-/* ─ create application menu ─────────────────────────────── */
-function createMenu() {
+function createApplicationMenu() {
+  const appName = APP_NAME;
+
   const template = [
     {
-      label: 'PromptKeeper',
+      label: appName,
       submenu: [
-        {
-          label: 'About PromptKeeper',
-          role: 'about'
-        },
+        { role: 'about' },
         { type: 'separator' },
-        {
-          label: 'Hide PromptKeeper',
-          accelerator: 'Command+H',
-          role: 'hide'
-        },
-        {
-          label: 'Hide Others',
-          accelerator: 'Command+Alt+H',
-          role: 'hideothers'
-        },
-        {
-          label: 'Show All',
-          role: 'unhide'
-        },
+        { role: 'services' },
         { type: 'separator' },
-        {
-          label: 'Quit',
-          accelerator: 'Command+Q',
-          click: () => {
-            app.quit();
-          }
-        }
+        { role: 'hide' },
+        { role: 'hideothers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit' }
       ]
     },
     {
@@ -59,28 +101,22 @@ function createMenu() {
           label: 'New Prompt',
           accelerator: 'CmdOrCtrl+N',
           click: () => {
-            if (mainWindow) {
-              mainWindow.webContents.send('new-prompt');
-            }
+            if (mainWindow) mainWindow.webContents.send('menu:new-prompt');
           }
         },
         { type: 'separator' },
         {
-          label: 'Import Prompts',
+          label: 'Import...',
           accelerator: 'CmdOrCtrl+I',
           click: () => {
-            if (mainWindow) {
-              mainWindow.webContents.send('import-prompts');
-            }
+            if (mainWindow) mainWindow.webContents.send('menu:import');
           }
         },
         {
-          label: 'Export Prompts',
+          label: 'Export...',
           accelerator: 'CmdOrCtrl+E',
           click: () => {
-            if (mainWindow) {
-              mainWindow.webContents.send('export-prompts');
-            }
+            if (mainWindow) mainWindow.webContents.send('menu:export');
           }
         }
       ]
@@ -88,104 +124,46 @@ function createMenu() {
     {
       label: 'Edit',
       submenu: [
-        {
-          label: 'Undo',
-          accelerator: 'CmdOrCtrl+Z',
-          role: 'undo'
-        },
-        {
-          label: 'Redo',
-          accelerator: 'Shift+CmdOrCtrl+Z',
-          role: 'redo'
-        },
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectall' },
         { type: 'separator' },
         {
-          label: 'Cut',
-          accelerator: 'CmdOrCtrl+X',
-          role: 'cut'
-        },
-        {
-          label: 'Copy',
-          accelerator: 'CmdOrCtrl+C',
-          role: 'copy'
-        },
-        {
-          label: 'Paste',
-          accelerator: 'CmdOrCtrl+V',
-          role: 'paste'
-        },
-        {
-          label: 'Select All',
-          accelerator: 'CmdOrCtrl+A',
-          role: 'selectall'
+          label: 'Find',
+          accelerator: 'CmdOrCtrl+F',
+          click: () => {
+            // FIX 3: corrected channel name from 'menu:find' to 'menu:search'
+            if (mainWindow) mainWindow.webContents.send('menu:search');
+          }
         }
       ]
     },
     {
       label: 'View',
       submenu: [
-        {
-          label: 'Reload',
-          accelerator: 'CmdOrCtrl+R',
-          click: () => {
-            if (mainWindow) {
-              mainWindow.reload();
-            }
-          }
-        },
-        {
-          label: 'Force Reload',
-          accelerator: 'CmdOrCtrl+Shift+R',
-          click: () => {
-            if (mainWindow) {
-              mainWindow.webContents.reloadIgnoringCache();
-            }
-          }
-        },
-        {
-          label: 'Toggle Developer Tools',
-          accelerator: process.platform === 'darwin' ? 'Alt+Command+I' : 'Ctrl+Shift+I',
-          click: () => {
-            if (mainWindow) {
-              mainWindow.webContents.toggleDevTools();
-            }
-          }
-        },
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { role: 'toggleDevTools' },
         { type: 'separator' },
-        {
-          label: 'Actual Size',
-          accelerator: 'CmdOrCtrl+0',
-          role: 'resetzoom'
-        },
-        {
-          label: 'Zoom In',
-          accelerator: 'CmdOrCtrl+Plus',
-          role: 'zoomin'
-        },
-        {
-          label: 'Zoom Out',
-          accelerator: 'CmdOrCtrl+-',
-          role: 'zoomout'
-        },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
         { type: 'separator' },
-        {
-          label: 'Toggle Fullscreen',
-          accelerator: process.platform === 'darwin' ? 'Ctrl+Command+F' : 'F11',
-          role: 'togglefullscreen'
-        }
+        { role: 'togglefullscreen' }
       ]
     },
     {
       label: 'Window',
       submenu: [
         {
-          label: 'Main Window',
-          accelerator: 'CmdOrCtrl+1',
+          label: 'Open Window',
+          accelerator: 'CmdOrCtrl+O',
           click: () => {
-            if (mainWindow) {
-              if (mainWindow.isMinimized()) {
-                mainWindow.restore();
-              }
+            if (mainWindow && !mainWindow.isDestroyed()) {
               mainWindow.show();
               mainWindow.focus();
             } else {
@@ -193,27 +171,20 @@ function createMenu() {
             }
           }
         },
-        {
-          label: 'Minimize',
-          accelerator: 'CmdOrCtrl+M',
-          role: 'minimize'
-        },
-        {
-          label: 'Close',
-          accelerator: 'CmdOrCtrl+W',
-          role: 'close'
-        }
+        { type: 'separator' },
+        { role: 'minimize' },
+        { role: 'close' },
+        { type: 'separator' },
+        { role: 'front' }
       ]
     },
     {
       label: 'Help',
       submenu: [
         {
-          label: 'About PromptKeeper',
+          label: `About ${appName}`,
           click: () => {
-            if (mainWindow) {
-              mainWindow.webContents.send('show-about');
-            }
+            if (mainWindow) mainWindow.webContents.send('menu:about');
           }
         }
       ]
@@ -224,109 +195,105 @@ function createMenu() {
   Menu.setApplicationMenu(menu);
 }
 
-/* ─ create main window ───────────────────────────────────── */
+const fileSystemManager = new FileSystemManager();
+
+function getAssetPath(file) {
+  return isDev
+    ? path.join(__dirname, "../assets", file)
+    : path.join(process.resourcesPath, "assets", file);
+}
+
 function createWindow() {
-  /* choose icon by platform (safe) */
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show();
+    mainWindow.focus();
+    return;
+  }
+
   const iconPath = getAssetPath(
-    process.platform === "darwin"
-      ? "icon.icns"
-      : "PromptKeeperAppIconLight.ico"
+    process.platform === "darwin" ? "promptkeeperpro.icns" : "promptkeeperpro.ico"
   );
 
-  /* macOS dock icon handling will be done in app.whenReady */
-
   mainWindow = new BrowserWindow({
-    width: 1045,
+    width: 1050,
     height: 800,
-    title: "PromptKeeper",
+    title: APP_NAME,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     show: false,
     webPreferences: {
-      nodeIntegration: false,
+      // MAS-friendly defaults — DO NOT change these
+      sandbox: true,
       contextIsolation: true,
-      webSecurity: !isDev, // Enable security in production; allow localhost in dev
-      preload: fs.existsSync(path.join(__dirname, "preload.js"))
-        ? path.join(__dirname, "preload.js")
-        : undefined
+      nodeIntegration: false,
+      preload: path.join(__dirname, "preload.js")
     }
   });
 
+  if (process.platform === "darwin") {
+    try {
+      const img = buildDockIcon();
+      if (img) app.dock.setIcon(img);
+    } catch (err) {
+      console.warn("Failed to set dock icon:", err);
+    }
+  }
+
   mainWindow.once("ready-to-show", () => mainWindow.show());
 
-  mainWindow.on('closed', () => {
-    mainWindow = null;
-  });
+  mainWindow.on('closed', () => { mainWindow = null; });
 
-  /* ─ load UI ─ */
-  if (isDev) {
-    console.log("Loading dev server at http://localhost:5173");
-    mainWindow.loadURL("http://localhost:5173").then(() => {
-      console.log("Successfully loaded dev server");
-    }).catch(err => {
-      console.error("Failed to load dev server:", err);
-      mainWindow.loadURL("data:text/html,<h1 style='color:white;font-family:system-ui;text-align:center;padding:50px;'>Dev server failed to load. Make sure Vite is running on port 5173.</h1>");
-    });
+  // FIX 4: right-click context menu
+  (async () => {
+    try {
+      const { default: contextMenu } = await import('electron-context-menu');
+      contextMenu({ window: mainWindow, showSaveImageAs: true, showInspectElement: false });
+    } catch (e) {
+      console.warn('electron-context-menu not available:', e.message);
+    }
+  })();
+
+  if (isDev && process.env.PK_LOAD_DIST !== '1') {
+    mainWindow.loadURL("http://localhost:5173");
   } else {
-    // ① unpacked path (if you set asarUnpack or asar:false)
-    const unpacked = path.join(
-      process.resourcesPath, "frontend", "dist", "index.html"
-    );
-    // ② packed path inside app.asar (default when asar:true)
-    const packed   = path.join(
-      app.getAppPath(), "frontend", "dist", "index.html"
-    );
-
-    const indexToLoad = fs.existsSync(unpacked) ? unpacked : packed;
-    console.log("Loading UI from:", indexToLoad);
+    const packed   = path.join(app.getAppPath(), "frontend", "dist", "index.html");
+    const unpacked = path.join(process.resourcesPath, "frontend", "dist", "index.html");
+    const indexToLoad = fs.existsSync(packed) ? packed : unpacked;
 
     mainWindow.loadFile(indexToLoad).catch(err => {
       console.error("FAILED to load UI:", err);
-      mainWindow.loadURL("data:text/html,<h1>PromptKeeper failed to load.</h1>");
+      const msg = encodeURIComponent("<h1>PromptKeeper failed to load.</h1>");
+      mainWindow.loadURL(`data:text/html,${msg}`);
     });
   }
 }
 
-/* ─ app life-cycle ─────────────────────────────────────── */
-app.whenReady().then(() => {
-  // Create application menu first
-  createMenu();
+app.whenReady().then(async () => {
+  app.setName(APP_NAME);
 
-  // macOS: set dock icon with robust loading
-  if (process.platform === "darwin") {
-    const iconPath = path.resolve(__dirname, "../assets/icon.icns");
-    console.log("Setting dock icon from:", iconPath);
-    console.log("Icon exists:", fs.existsSync(iconPath));
-    
-    if (fs.existsSync(iconPath)) {
-      try {
-        // Method 1: Create from buffer (most reliable)
-        const iconBuffer = fs.readFileSync(iconPath);
-        const image = nativeImage.createFromBuffer(iconBuffer);
-        if (!image.isEmpty()) {
-          app.dock.setIcon(image);
-          console.log("✅ Dock icon set successfully from buffer");
-        } else {
-          console.warn("Buffer image is empty, trying createFromPath...");
-          // Method 2: Create from path
-          const pathImage = nativeImage.createFromPath(iconPath);
-          if (!pathImage.isEmpty()) {
-            app.dock.setIcon(pathImage);
-            console.log("✅ Dock icon set successfully from path");
-          } else {
-            console.warn("⚠️  Both buffer and path methods returned empty images - icon may be corrupted");
-          }
-        }
-      } catch (err) {
-        console.warn("❌ All icon loading methods failed:", err.message);
-        // Don't fail silently - the app should still work without icon
-      }
-    } else {
-      console.warn("❌ Icon file not found at:", iconPath);
+  createApplicationMenu();
+
+  if (process.platform === 'darwin') {
+    try {
+      const img = buildDockIcon();
+      if (img) app.dock.setIcon(img);
+    } catch (e) {
+      console.warn('Dock icon set failed on app ready:', e);
     }
   }
 
-  // Small delay to ensure dock icon is set before window creation
-  setTimeout(createWindow, 100);
+  try {
+    const initResult = await fileSystemManager.initialize();
+    console.log('FileSystemManager initialized:', initResult);
+  } catch (error) {
+    console.error('Failed to initialize FileSystemManager:', error);
+  }
+
+  createWindow();
+
+  // Dev/test only: drive the real window with a scripted smoke test.
+  if (!app.isPackaged && process.env.PK_SMOKE_SCRIPT) {
+    require(path.resolve(process.env.PK_SMOKE_SCRIPT))({ getWindow: () => mainWindow, app });
+  }
 });
 
 app.on("window-all-closed", () => {
@@ -334,35 +301,49 @@ app.on("window-all-closed", () => {
 });
 
 app.on("activate", () => {
-  if (mainWindow === null) {
-    createWindow();
-  } else if (mainWindow) {
-    mainWindow.show();
-  }
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
 });
 
-/* ─ IPC handlers ────────────────────────────────────────── */
-// Handle JSON import
-ipcMain.handle('import-json', async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Import Prompts from JSON',
-    filters: [
-      { name: 'JSON Files', extensions: ['json'] },
-      { name: 'All Files', extensions: ['*'] }
-    ],
-    properties: ['openFile']
-  });
+/* ─ IPC handlers for file system operations ─ */
+ipcMain.handle('fs:detectCloudFolders',     async ()               => await fileSystemManager.detectCloudFolders());
+ipcMain.handle('fs:selectStorageLocation',  async ()               => await fileSystemManager.selectStorageLocation(BrowserWindow.getFocusedWindow()));
+ipcMain.handle('fs:connectToCloudProvider', async (e, provider)    => await fileSystemManager.connectToCloudProvider(provider));
+ipcMain.handle('fs:savePrompts',            async (e, prompts)     => await fileSystemManager.savePrompts(prompts));
+ipcMain.handle('fs:loadPrompts',            async ()               => await fileSystemManager.loadPrompts());
+ipcMain.handle('fs:saveActivity',           async (e, activities)  => await fileSystemManager.saveActivity(activities));
+ipcMain.handle('fs:loadActivity',           async ()               => await fileSystemManager.loadActivity());
+ipcMain.handle('fs:getStorageInfo',         async ()               => fileSystemManager.getStorageInfo());
+ipcMain.handle('fs:initialize',             async ()               => await fileSystemManager.initialize());
+ipcMain.handle('fs:migrateFromLocalStorage',async (e, data)        => await fileSystemManager.migrateFromLocalStorage(data));
+ipcMain.handle('fs:setupDefaultStorage',    async ()               => await fileSystemManager.setupDefaultStorage());
 
-  if (!result.canceled && result.filePaths.length > 0) {
-    try {
-      const filePath = result.filePaths[0];
-      const fileContent = fs.readFileSync(filePath, 'utf8');
-      const jsonData = JSON.parse(fileContent);
-      return { success: true, data: jsonData, filePath };
-    } catch (error) {
-      console.error('JSON import error:', error);
-      return { success: false, error: error.message };
-    }
-  }
-  return { success: false, canceled: true };
+// FIX 7: generic read/write for collections.json and future files
+ipcMain.handle('fs:writeFile', async (e, filename, data) => await fileSystemManager.writeFile(filename, data));
+ipcMain.handle('fs:readFile',  async (e, filename)       => await fileSystemManager.readFile(filename));
+
+/* ─ IPC handlers for AI Coach / prompt runs (BYOK, main process only) ─ */
+// Dev/test only. PK_AI_MOCK=1 replaces the network with a synthetic provider.
+// PK_AI_FAKE_KEYCHAIN=1 also replaces OS key protection (automated runs); leave it unset to
+// exercise the real Keychain / Windows DPAPI with mock network calls.
+const devOnly = !app.isPackaged;
+const mock = () => require('../tests/fixtures/mockProvider');
+const aiService = createAIService({
+  safeStorage: devOnly && process.env.PK_AI_FAKE_KEYCHAIN === '1' ? mock().fakeSafeStorage : safeStorage,
+  userDataDir: app.getPath('userData'),
+  fetchImpl: devOnly && process.env.PK_AI_MOCK === '1' ? mock().mockFetch : globalThis.fetch,
 });
+
+// Only the app's own window may call AI channels.
+const fromMainWindow = (e) => !!mainWindow && !mainWindow.isDestroyed() && e.sender === mainWindow.webContents;
+const aiHandle = (channel, fn) => ipcMain.handle(channel, (e, ...args) =>
+  fromMainWindow(e) ? toIpcResult(Promise.resolve().then(() => fn(...args)))
+                    : { ok: false, code: 'forbidden', message: 'Not allowed.' });
+
+aiHandle('ai:status',       ()                => aiService.status());
+aiHandle('ai:saveSettings', (settings)        => aiService.saveSettings(settings));
+aiHandle('ai:setKey',       (provider, key)   => aiService.setKey(provider, key));
+aiHandle('ai:clearKey',     (provider)        => aiService.clearKey(provider));
+aiHandle('ai:coach',        (action, prompt)  => aiService.coach(action, prompt));
+aiHandle('ai:run',          (input)           => aiService.run(input));
+
+ipcMain.handle('fs:restorePromptsBackup', async () => await fileSystemManager.restorePromptsBackup());

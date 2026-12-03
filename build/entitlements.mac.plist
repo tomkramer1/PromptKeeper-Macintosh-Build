@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Developer ID (non-sandboxed) entitlements.
+	     allow-jit is required by V8. The sandbox keys that used to be here
+	     (network.client, network.server, files.user-selected.read-write) are
+	     inert without com.apple.security.app-sandbox, which a Developer ID
+	     build must not have. -->
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+</dict>
+</plist>

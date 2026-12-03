@@ -7,9 +7,13 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from .. import crud, models, schemas
-from ..database import Base, SessionLocal, engine
-from ..utils.export_csv import write_prompts_to_csv
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+
+import crud, models, schemas
+from database import Base, SessionLocal, engine
+from utils.export_csv import write_prompts_to_csv
 
 #Base.metadata.create_all(bind=engine)
 router = APIRouter(prefix="/prompts", tags=["prompts"])
@@ -83,13 +87,18 @@ async def import_csv(
         if not content_txt:
             continue  # bad row
 
+        # Parse tags properly
+        tags_str = row.get("tags") or ""
+        tags = [t.strip() for t in tags_str.split(",")] if tags_str else []
+        tags = [t for t in tags if t]  # Remove empty strings
+
         db.add(
             models.Prompt(
                 title=title,
                 content=content_txt,
                 version=int(row.get("version") or 1),
                 parent_id=int(row["parent_id"]) if row.get("parent_id") else None,
-                tags=(row.get("tags") or "").split()  # simple whitespace split
+                tags=tags
             )
         )
         created += 1

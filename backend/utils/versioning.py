@@ -1,6 +1,9 @@
 # backend/utils/versioning.py
 from sqlalchemy import func
-from .. import models
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+import models
 
 def get_next_version(db, content: str, parent_id: int | None = None) -> int:
     """

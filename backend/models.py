@@ -8,10 +8,10 @@ Shared ORM models for PromptKeeper.
 """
 
 from datetime import datetime
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import relationship
 
-from backend.database import Base
+from database import Base
 
 
 # ─── User ─────────────────────────────────────────────────────────
@@ -49,7 +49,8 @@ class Prompt(Base):
 
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
-    tags = Column(JSON, default=list, nullable=False)  # JSON falls back to TEXT in SQLite
+    tags = Column(JSON, default=lambda: [], nullable=False)  # JSON falls back to TEXT in SQLite
+    is_favorite = Column(Boolean, default=False, nullable=False)
 
     def __repr__(self):
         return f"<Prompt {self.id} v{self.version} '{self.title[:15]}...'>"

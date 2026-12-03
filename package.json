@@ -1,8 +1,6 @@
 {
-  "name": "promptkeeper-monorepo",
-  "version": "1.1.0",
-  "description": "PromptKeeper helps you store, tag, version, and organize AI prompts.",
-  "author": "tk & Company LLC",
+  "name": "promptkeeper-pro",
+  "version": "1.2.0",
   "private": true,
   "type": "commonjs",
   "main": "electron/main.js",
@@ -12,38 +10,37 @@
   "scripts": {
     "dev": "concurrently \"npm --workspace frontend run dev\" \"cross-env ELECTRON_DISABLE_SECURITY_WARNINGS=1 wait-on http://localhost:5173 && electron .\"",
     "build:web": "npm --workspace frontend run build",
-    "dist:mac": "npm run build:web && electron-builder --mac --publish never",
-    "dist:mas": "npm run build:web && electron-builder --mac mas --publish never",
-    "dist:win": "npm run build:web && electron-builder --win nsis --x64 --publish never",
-    "dist:all": "npm run build:web && electron-builder --mac --win nsis --publish never",
-    "dist": "npm run dist:mac"
+    "dist:mac": "npm run build:web && node scripts/package-devid.cjs --universal",
+    "dist:mas": "npm run build:web && electron-builder --mac mas --x64 --arm64 --universal --publish never",
+    "dist": "npm run dist:mas",
+    "test": "node --test tests/",
+    "dist:win": "npm run build:web && electron-builder --win appx --x64 --arm64 --publish never",
+    "dist:mac:unsigned": "npm run build:web && node scripts/package-devid.cjs --universal --unsigned"
+  },
+  "dependencies": {
+    "electron-context-menu": "^4.1.2"
   },
   "devDependencies": {
+    "@electron/rebuild": "3.6.1",
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "^32.2.0",
-    "electron-builder": "^26.0.12",
+    "electron": "^38.1.0",
+    "electron-builder": "26.0.12",
+    "json5": "^2.2.3",
     "wait-on": "^7.2.0"
   },
+  "buildVersion": "1.2.1",
   "build": {
-    "appId": "com.promptkeeper.mac",
-    "productName": "PromptKeeper",
+    "appId": "com.tkcompany.promptkeeperpro",
+    "productName": "PromptKeeper Pro",
     "copyright": "© 2025 Tom Kramer",
-    "directories": {
-      "buildResources": "build",
-      "output": "dist"
-    },
+    "artifactName": "${productName}.${ext}",
     "files": [
       "frontend/dist/**",
       "electron/**",
-      "backend/**",
       "package.json"
     ],
     "extraResources": [
-      {
-        "from": "backend",
-        "to": "backend"
-      },
       {
         "from": "assets",
         "to": "assets"
@@ -51,7 +48,9 @@
     ],
     "asar": true,
     "mac": {
-      "icon": "assets/icon.icns",
+      "bundleShortVersion": "1.2.0",
+      "bundleVersion": "1.2.1",
+      "icon": "assets/promptkeeperpro.icns",
       "category": "public.app-category.productivity",
       "target": [
         {
@@ -59,67 +58,63 @@
           "arch": [
             "universal"
           ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "universal"
-          ]
         }
       ],
-      "artifactName": "${productName}-${version}-${arch}.${ext}",
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.inherit.plist",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
-      "notarize": false
+      "notarize": false,
+      "mergeASARs": false,
+      "singleArchFiles": "*"
     },
     "mas": {
+      "bundleShortVersion": "1.2.0",
+      "bundleVersion": "1.2.1",
       "type": "distribution",
       "identity": "Thomas Kramer (3JCDL262L6)",
-      "provisioningProfile": "build/PromptKeeper_MAS.provisionprofile",
+      "provisioningProfile": "build/PromptKeeperPro_MAS.provisionprofile",
+      "minimumSystemVersion": "10.15.0",
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "hardenedRuntime": false,
+      "category": "public.app-category.productivity",
       "target": [
         {
           "target": "mas",
           "arch": [
+            "x64",
+            "arm64",
             "universal"
           ]
         }
-      ],
-      "entitlements": "build/entitlements.mas.plist",
-      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
-      "hardenedRuntime": false,
-      "artifactName": "${productName}-${version}-mas.pkg",
-      "category": "public.app-category.productivity"
+      ]
     },
     "win": {
-      "icon": "assets/PromptKeeperAppIconLight.ico",
-      "executableName": "PromptKeeper",
-      "signingHashAlgorithms": ["sha256"],
-      "signtoolOptions": {
-        "timestampServer": "http://timestamp.digicert.com",
-        "timestampRfc3161": true,
-        "digestAlgorithm": "sha256"
-      },
       "target": [
         {
-          "target": "nsis",
+          "target": "appx",
           "arch": [
-            "x64"
+            "x64",
+            "arm64"
           ]
         }
       ],
-      "artifactName": "${productName}-${version}-Setup.${ext}"
+      "icon": "assets/promptkeeperpro.ico"
     },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "PromptKeeper",
-      "license": "LICENSE.txt",
-      "deleteAppDataOnUninstall": false
+    "appx": {
+      "applicationId": "PromptKeeperPro",
+      "displayName": "PromptKeeper Pro",
+      "identityName": "ThomasKramer.PromptKeeperPro",
+      "publisher": "CN=539DCF40-899F-47FB-8938-9EBCAF8ACA74",
+      "publisherDisplayName": "Thomas Kramer",
+      "backgroundColor": "transparent",
+      "languages": [
+        "en-US"
+      ],
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
     }
-  }
+  },
+  "description": "PromptKeeper desktop app",
+  "author": "Thomas Kramer"
 }
